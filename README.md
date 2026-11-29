@@ -1,262 +1,170 @@
-# Desafio Frontend — Marketplace de NFTs
+# Jungle NFT Marketplace — solução do desafio frontend
 
-Implemente o **NFT Marketplace** em React e TypeScript, seguindo o [layout no Figma](https://www.figma.com/design/Ff0SksUi7UFtPWUO8kyNtw/Frontend-Challenge?node-id=0-1).
+Marketplace de NFTs em **React + TypeScript**, com TanStack Router, TanStack Query, Axios, Socket.IO, Tailwind CSS, shadcn/ui, MSW, Playwright e Lighthouse. Todo o backend (REST, sessão, carteiras, pagamento e tempo real) é simulado na camada de rede com MSW.
 
-O desafio avalia fidelidade visual, qualidade das interações, integração com APIs, gerenciamento de estado assíncrono, tempo real, acessibilidade e performance.
+- Enunciado original: [`CHALLENGE.md`](./CHALLENGE.md)
+- Decisões, contratos, cache, tempo real, limitações e desvios do Figma: [`ARCHITECTURE.md`](./ARCHITECTURE.md)
+- URL pública: _preencher após o deploy_ (ver [Deploy](#deploy))
 
-## 1. Escopo
+## Setup
 
-Entregue os fluxos de descoberta, compra e conta do colecionador, com versões desktop e mobile. APIs, autenticação, carteiras e pagamentos devem funcionar com dados simulados. Integrações reais com blockchain, extensões de carteira e gateways de pagamento estão fora do escopo.
+Requisitos: **Node.js ≥ 22.19** e npm.
 
-O Figma define a identidade visual e a composição das telas. Este enunciado define os comportamentos e os cenários de avaliação. Estados não desenhados devem seguir o mesmo padrão visual.
+```bash
+npm ci                              # instala exatamente o lockfile
+npx playwright install chromium     # navegador dos testes e do Lighthouse
+npm run dev                         # http://localhost:5173, com mocks
+```
 
-## 2. Stack obrigatória
+Nenhum serviço externo é necessário: a aplicação roda inteira a partir de um checkout limpo.
 
-| Responsabilidade | Tecnologia |
+## Comandos
+
+| Comando | O que faz |
 | --- | --- |
-| Interface | React |
-| Linguagem | TypeScript |
-| Roteamento | TanStack Router |
-| Estado remoto | TanStack Query |
-| Cliente HTTP | Axios |
-| Integração de dados | REST APIs |
-| Tempo real | Socket.IO |
-| Estilização | Tailwind CSS |
-| Componentes | shadcn/ui |
-| Mocking | MSW |
-| Testes E2E e regressão visual | Playwright |
-| Auditoria de performance e qualidade | Lighthouse |
+| `npm run dev` | Desenvolvimento com mocks (REST + Socket.IO simulados) |
+| `npm run build` | Verificação de tipos + build otimizado em `dist/` |
+| `npm run preview` | Serve `dist/` com o `vite preview` (porta 4173) |
+| `npm run preview:prod` | Serve `dist/` com brotli/gzip e fallback de SPA, como um host de produção |
+| `npm run typecheck` | `tsc --noEmit` |
+| `npm run lint` | ESLint |
+| `npm test` | Testes E2E Playwright (desktop 1440 px e mobile 390 px, Chromium) |
+| `npm run test:ui` | Playwright em modo interativo |
+| `npm run test:update-snapshots` | Regera as baselines de regressão visual |
+| `npm run test:report` | Abre o relatório HTML dos testes |
+| `npm run lighthouse` | Auditoria Lighthouse (rode `npm run build` antes) |
+| `npm run generate:art` | Regera a arte SVG dos NFTs e a tabela de traits |
 
-As tecnologias devem participar efetivamente da solução. A ferramenta de build, a organização do projeto e as bibliotecas complementares ficam a critério do candidato.
+## Variáveis de ambiente
 
-## 3. Telas e fluxos
+Definidas em `.env` (valores de demonstração) e documentadas em `.env.example`.
 
-| Tela | Funcionalidades obrigatórias |
+| Variável | Padrão | Função |
+| --- | --- | --- |
+| `VITE_ENABLE_MOCKS` | `true` | Ativa a camada de mocks. Com `false`, nenhum código de mock é baixado e a aplicação chama a API real em `VITE_API_BASE_URL` |
+| `VITE_MOCK_TOOLS` | `true` | Exibe o painel **Mock Lab** (seleção/reset de cenários) |
+| `VITE_API_BASE_URL` | `/api` | Base das chamadas REST (Axios) |
+| `VITE_SOCKET_URL` | _(vazio)_ | Origem do Socket.IO; vazio = mesma origem da página |
+| `VITE_API_TIMEOUT_MS` | `8000` | Timeout das chamadas REST |
+
+O arquivo `.env.e2e` é usado apenas pelo build dos testes (`--mode e2e`): desliga o Mock Lab e reduz o timeout para 3 s.
+
+## Credenciais fictícias
+
+| Usuário | E-mail | Senha | Dados iniciais |
+| --- | --- | --- | --- |
+| Ana Souza | `ana@jungle.test` | `Senha@123` | 3 favoritos, carteiras principal e secundária |
+| Bruno Lima | `bruno@jungle.test` | `Senha@456` | 1 favorito, só carteira principal |
+
+Cupons: `APE10` (10%), `JUNGLE20` (20%), `EXPIRADO50` (expirado). Qualquer outro código é inválido.
+As senhas só existem nas fixtures para gerar o hash (SHA-256 com salt) no seed; o "banco" simulado e o navegador nunca guardam senha em claro.
+
+## Cenários de simulação
+
+Os mocks mantêm estado consistente (catálogo, favoritos, carrinho, perfil, carteiras, pedidos) e o persistem em `localStorage`, então sobrevivem a refresh.
+
+**Selecionar um cenário (e resetar os dados):**
+
+- pela URL: `/?scenario=<nome>` — grava o cenário, restaura o seed e remove o parâmetro;
+- pelo **Mock Lab** (botão no canto inferior esquerdo): _Aplicar e resetar dados_ ou _Aplicar sem resetar_.
+
+**Resetar para o estado conhecido:** `/?scenario=default`, ou _Aplicar e resetar dados_ no Mock Lab.
+
+| Cenário | O que simula |
 | --- | --- |
-| Início | Destaques, catálogo, busca, filtros, ordenação e navegação para o NFT |
-| Detalhes do NFT | Galeria, informações, edição, quantidade, favoritos e compra |
-| Carrinho de NFTs | Edição de quantidades, remoção, cupom e resumo de valores |
-| Pagamento | Dados do colecionador, seleção de carteira e rede, revisão e envio do pedido |
-| Confirmação de pedido | Resultado, identificação da transação, itens, taxas e total |
-| Login | Autenticação, validação e retorno ao fluxo anterior |
-| Cadastro | Criação de conta, validação e tratamento de conflito |
-| Perfil do colecionador | Edição dos dados, avatar e alteração de senha |
-| Carteiras | Cadastro e edição de carteiras principal e secundária |
+| `default` | Sucesso, latência fixa de 120 ms, pagamento confirmado em 1,5 s |
+| `instant` | Sem latência (usado nos testes e na regressão visual) |
+| `slow` | Latência fixa de 2,5 s — evidencia os skeletons |
+| `variable-latency` | Latência entre 150 ms e 1,8 s, sequência determinística |
+| `out-of-order` | Cada resposta é mais rápida que a anterior (respostas fora de ordem) |
+| `offline` | Toda chamada REST falha como erro de rede; socket indisponível |
+| `catalog-error` | Listagem sempre responde HTTP 500 |
+| `transient-error` | Listagem e detalhe falham 2 vezes (503) e depois respondem |
+| `empty` | Catálogo responde com sucesso e sem itens |
+| `session-expired` | Sessão expira 20 s após o login |
+| `favorites-error` | Mutation de favoritos falha (500) — rollback otimista |
+| `payment-declined` | Pedido criado e depois recusado |
+| `order-timeout` | Pedido é gravado, mas a primeira resposta nunca chega |
+| `manual-settlement` | Pedido fica pendente até ser liquidado pelo Mock Lab |
+| `price-change` | 1º item do carrinho fica 10% mais caro 2 s após a cotação |
+| `sold-out` | 1º item do carrinho esgota 2 s após a cotação |
+| `wallet-rejected` | A carteira recusa a conexão simulada |
+| `socket-offline` | REST funciona, Socket.IO não conecta |
 
-Implemente os frames desktop e mobile disponíveis. Perfil, carteiras e confirmação também devem funcionar em mobile, mesmo sem um frame específico.
+## Como reproduzir os fluxos de falha
 
-Páginas editoriais, suporte, atividade, ofertas e downloads não fazem parte da entrega. Links externos e ações auxiliares devem ter comportamento coerente; ações fora do escopo não devem aparentar sucesso funcional.
-
-### Catálogo e detalhe
-
-- Busca, filtros, ordenação e paginação devem compor o estado da URL e sobreviver a refresh e navegação pelo histórico.
-- Filtros devem ser combináveis; mudança de filtro deve reiniciar a paginação.
-- As consultas devem refletir os parâmetros enviados à API, com tratamento de resultados vazios, falhas e respostas fora de ordem.
-- O detalhe deve suportar acesso direto, NFT inexistente, edição indisponível e limite de quantidade.
-- Favoritos devem persistir para o usuário autenticado.
-
-### Carrinho
-
-- Adicionar, alterar e remover itens, respeitando a disponibilidade por NFT e edição.
-- Manter o carrinho após refresh e preservar os itens do visitante ao autenticar.
-- Aplicar e remover cupom, com tratamento de código inválido ou expirado.
-- Exibir subtotal, desconto, taxa de rede e total coerentes com a resposta da API.
-- Refletir alterações de preço e disponibilidade recebidas enquanto o carrinho estiver aberto.
-
-Valores em ETH devem trafegar como strings decimais e manter precisão nos cálculos e na apresentação. Quantidades são inteiras. A cotação da API é a referência para finalizar o pedido.
-
-### Pagamento e confirmação
-
-- Validar os campos do layout e permitir revisão antes do envio.
-- Utilizar as carteiras cadastradas, com seleção de rede e simulação de conexão, recusa e desconexão.
-- Revalidar preço, disponibilidade, cupom e taxas antes de confirmar a compra. Mudanças devem exigir nova confirmação do usuário.
-- Impedir pedidos duplicados em cliques repetidos ou reenvios após timeout.
-- Representar pedido pendente, confirmado e recusado, com recuperação após refresh ou reconexão.
-- Exibir a confirmação somente para pedido efetivamente confirmado na simulação.
-- Preservar os itens em falhas; após confirmação, remover do carrinho apenas os itens e quantidades comprados.
-
-O recibo deve reproduzir o snapshot do pedido. Alterações posteriores no catálogo não podem modificar seus valores. Referências de transação e links de exploração são simulados.
-
-### Conta e sessão
-
-Cadastro, login, logout e sessão são obrigatórios, integrados à API simulada. Checkout, perfil, carteiras, favoritos e pedidos exigem autenticação.
-
-A sessão deve ser recuperável após refresh. Trate expiração durante a navegação e durante o checkout, preservando o contexto para retomada. Logout e troca de usuário devem limpar dados privados em cache e subscriptions da sessão anterior.
-
-Valide os formulários de cadastro, perfil, senha e carteiras, incluindo erros retornados pela API. Alterações confirmadas devem permanecer após refresh. Use credenciais fictícias e não armazene senhas em claro.
-
-## 4. Integração e estado
-
-Use TanStack Router nas rotas, parâmetros de busca e proteção dos fluxos privados. Use TanStack Query nas consultas, mutations e sincronização do cache. As chamadas REST devem passar pelo Axios.
-
-A solução deve garantir:
-
-- contratos tipados entre transporte, estado e interface;
-- estados de carregamento, vazio, erro, sucesso e atualização em segundo plano;
-- invalidação coerente após mutations e eventos;
-- cancelamento ou descarte de respostas obsoletas;
-- isolamento dos dados por usuário e pelos parâmetros da consulta;
-- recuperação de falhas sem duplicar operações;
-- tratamento de rotas inexistentes e acesso direto a qualquer tela prevista.
-
-Aplique atualização otimista em pelo menos uma interação, com rollback em caso de falha. A política de cache, retries e sincronização deve ser documentada.
-
-## 5. Contratos REST
-
-Defina e documente os contratos utilizados. Os recursos mínimos são:
-
-| Recurso | Operações |
+| Fluxo | Passos |
 | --- | --- |
-| Sessão e conta | Cadastro, login, consulta da sessão, logout e expiração |
-| NFTs | Listagem com busca/filtros/ordenação/paginação e detalhe por identificador |
-| Favoritos | Consulta, inclusão e remoção |
-| Carrinho | Consulta, inclusão, alteração e remoção de itens |
-| Cotação | Validação de cupom, disponibilidade, descontos, taxas e total |
-| Pedidos | Criação idempotente e consulta do estado e recibo |
-| Perfil | Consulta, atualização de dados/avatar e alteração de senha |
-| Carteiras | Consulta, cadastro e atualização |
+| Skeletons / rede lenta | `/?scenario=slow` e navegue por início, detalhe e carrinho |
+| Erro 4xx/5xx e nova tentativa | `/?scenario=catalog-error` → erro no catálogo → Mock Lab: aplicar `default` sem resetar → _Tentar novamente_ |
+| Falha de conexão | Adicione um item, Mock Lab: aplicar `offline` sem resetar, abra o carrinho |
+| Sessão expirada | Entre, Mock Lab → _Expirar sessões agora_, tente salvar o perfil: volta ao login e retorna à tela após autenticar |
+| Conflito de cadastro | Cadastre-se com `ana@jungle.test` |
+| Cupom inválido/expirado | No carrinho: `XYZ` e `EXPIRADO50` |
+| Rollback otimista | `/?scenario=favorites-error`, entre e favorite um NFT |
+| Preço muda durante a compra | Entre, adicione um item, chegue à revisão do checkout, Mock Lab → _Subir 10% o preço do 1º item_ (ou use `/?scenario=price-change`) |
+| Edição esgota durante a compra | Idem, com _Esgotar o 1º item_ (ou `/?scenario=sold-out`) |
+| Pagamento recusado | `/?scenario=payment-declined` e conclua uma compra |
+| Timeout após criar o pedido | `/?scenario=order-timeout` e conclua uma compra: após o timeout o cliente reenvia com a mesma chave e recebe o mesmo pedido |
+| Queda de conexão com pedido pendente | `/?scenario=manual-settlement`, conclua a compra (fica pendente), Mock Lab → _Derrubar conexão_ e depois _Confirmar_ o pedido; a tela reconcilia ao reconectar |
+| Carteira recusa conexão | `/?scenario=wallet-rejected` e tente conectar no checkout |
 
-As respostas devem representar erros de validação, sessão inválida, falta de permissão, recurso inexistente, conflito de disponibilidade e falha transitória.
+## Testes
 
-As mutations de pedido devem aceitar uma chave de idempotência. Na simulação, a mesma tentativa deve recuperar o mesmo pedido; reutilizar a chave com conteúdo diferente deve gerar conflito.
+```bash
+npm test                 # builda em modo e2e, sobe o preview e roda tudo
+npm run test:report      # relatório HTML em playwright-report/
+```
 
-## 6. Mocking com MSW
+- 2 projetos: `desktop` (1440×900) e `mobile` (390×844), ambos Chromium.
+- Cada teste parte de um contexto novo (localStorage vazio → seed dos mocks).
+- REST passa pelos handlers MSW e os eventos pelo `socket.io-client` real; os testes disparam mudanças pelos endpoints de controle `/api/__mock/*`, nunca tocando no estado da UI.
+- Relógio (`page.clock`), latência (cenários) e disparo de eventos são controlados nos cenários sensíveis a tempo.
+- Falhas geram **trace**, screenshot e vídeo em `test-results/`.
+- Regressão visual: `tests/e2e/visual.spec.ts`, baselines versionadas em `tests/e2e/__screenshots__/` (geradas em Linux/Chromium; em outro SO, regere com `npm run test:update-snapshots`).
 
-Implemente os mocks na camada de rede, reutilizando contratos e cenários entre desenvolvimento, demonstração e testes. Componentes, hooks e cliente Axios não devem conter respostas fictícias ou caminhos alternativos de negócio.
-
-Os mocks devem manter estado consistente entre catálogo, favoritos, carrinho, perfil, carteiras e pedidos. Persistência local é permitida para sustentar refresh; o reset deve restaurar integralmente um cenário conhecido.
-
-### Simulating Network Conditions and Failures
-
-Simule condições de rede e falhas com MSW, incluindo lentidão, latência variável, timeouts, indisponibilidade de conexão e respostas HTTP de erro. Os cenários devem ser configuráveis e reproduzíveis, permitindo avaliar o carregamento, o feedback de erro e a recuperação da interface.
-
-Disponibilize fixtures com variedade suficiente para exercitar filtros e paginação, pelo menos dois usuários e cenários determinísticos de:
-
-- sucesso e resultado vazio;
-- latência variável e respostas fora de ordem;
-- falhas de conexão e respostas HTTP 4xx/5xx;
-- sessão expirada e acesso não autorizado;
-- conflito de cadastro ou de validação de formulário;
-- cupom inválido ou expirado;
-- preço alterado ou edição esgotada durante a compra;
-- timeout após criação do pedido, com recuperação por idempotência;
-- pagamento confirmado e pagamento recusado.
-
-Use MSW também na simulação dos eventos, com uma integração compatível com o protocolo Socket.IO, como [@mswjs/socket.io-binding](https://github.com/mswjs/socket.io-binding). Documente o transporte utilizado e suas limitações no ambiente de mocks.
-
-Os cenários devem exercitar `socket.io-client`. Substituir o socket por chamadas diretas a setters, callbacks ou ao cache não atende ao requisito.
-
-A camada de mocks deve ser ativada por configuração e estar disponível no build de demonstração. Mudanças nos dados simulados devem ser refletidas tanto nas respostas REST quanto nos eventos correspondentes.
-
-## 7. Tempo real com Socket.IO
-
-Implemente, no mínimo, os seguintes eventos:
-
-| Evento | Comportamento esperado |
+| Spec | Cobertura |
 | --- | --- |
-| `nft.updated` | Atualizar preço e disponibilidade no catálogo, detalhe e carrinho |
-| `order.updated` | Atualizar o estado do pedido e apresentar confirmação ou recusa |
+| `01-catalog` | Busca, filtros combinados, ordenação, paginação, histórico, vazio, fora de ordem, erro 500, rota inexistente |
+| `02-detail` | Acesso direto, NFT inexistente, edição indisponível, esgotado, limite de quantidade |
+| `03-auth` | Cadastro, conflito, login, expiração (relógio e em chamada), logout, troca de usuário |
+| `04-favorites` | Persistência, falha de mutation com rollback e recuperação |
+| `05-cart` | Quantidades, remoção, cupom, refresh, preservação ao autenticar |
+| `06-purchase` | Compra do catálogo ao recibo, snapshot do recibo, acesso a pedido alheio |
+| `07-payment-failures` | Recusa, clique repetido, timeout com idempotência, falha de rede, carteira recusada |
+| `08-account` | Perfil, avatar, senha, carteiras, erros de validação |
+| `09-realtime-checkout` | `nft.updated` no catálogo, detalhe, carrinho e checkout; cotação desatualizada |
+| `10-realtime-resilience` | Duplicatas, eventos antigos, desconexão e retomada de pedido pendente |
+| `11-accessibility` | Teclado, foco em diálogo/drawer, validação, alt, overflow em 390/768/1440 |
+| `12-loading-and-recovery` | Skeletons com shimmer, retries, falha e recuperação, cenário pela URL |
+| `13-auth-dialog-and-tabbar` | Login/cadastro em diálogo (desktop), barra de atalhos (mobile) |
+| `visual` | Baselines de início, detalhe, carrinho e pagamento |
 
-Os eventos devem carregar identidade estável, recurso afetado e versão. O cliente deve tolerar duplicatas e eventos antigos, sem regredir um estado mais recente nem reaplicar efeitos.
+## Lighthouse
 
-Após reconexão, reconcilie os recursos ativos com a API REST. Eventos de uma sessão anterior não podem atualizar dados de outro usuário. Listeners e subscriptions devem ser liberados ao encerrar seu ciclo de vida.
+```bash
+npm run build && npm run lighthouse
+```
 
-Implemente o cenário:
+Executa 3 medições por página (início e detalhe) e perfil (mobile e desktop) e grava relatórios HTML/JSON e o resumo com medianas em `lighthouse/reports/`. A configuração versionada está em `lighthouse/config.mjs`.
 
-1. Um NFT está no carrinho.
-2. Seu preço ou disponibilidade muda durante a navegação.
-3. A interface informa a alteração e atualiza o resumo.
-4. O checkout impede a confirmação com uma cotação desatualizada.
+Resultado versionado (mediana de 3 medições — detalhes e ambiente em [`lighthouse/reports/summary.md`](./lighthouse/reports/summary.md)):
 
-Também deve funcionar uma interrupção de conexão enquanto o pedido está pendente. Após reconectar ou recarregar a página, o usuário deve recuperar seu estado sem criar outra compra. Pedidos confirmados ou recusados são terminais.
+| Página | Perfil | Performance | Accessibility | Best Practices | SEO | LCP | CLS | TBT |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Início | mobile | 94 | 100 | 100 | 100 | 2947 ms | 0 | 88 ms |
+| Início | desktop | 100 | 100 | 100 | 100 | 667 ms | 0,009 | 0 ms |
+| Detalhe do NFT | mobile | 91 | 100 | 100 | 100 | 3403 ms | 0 | 111 ms |
+| Detalhe do NFT | desktop | 100 | 100 | 100 | 100 | 749 ms | 0 | 0 ms |
 
-## 8. Interface, responsividade e acessibilidade
+As 16 metas foram atingidas. O detalhe em mobile passa com margem pequena (medições: 91, 90 e 91); a análise do que limita esse número está em [`ARCHITECTURE.md`](./ARCHITECTURE.md#performance).
 
-Preserve tipografia, cores, espaçamentos, hierarquia, imagens, proporções e composição do Figma. Adapte os componentes shadcn/ui à identidade visual do projeto.
+## Deploy
 
-Todas as telas devem funcionar em desktop, tablet e mobile, com atenção a filtros, navegação, formulários, carrinho e checkout. Avalie, no mínimo, larguras de 390, 768 e 1440 pixels.
+O deploy exige uma conta do candidato e **não foi feito por esta entrega automatizada**. O repositório já está pronto:
 
-Use **skeletons com shimmer effect** nos componentes dependentes de dados durante o carregamento, incluindo catálogo, detalhe e resumo do carrinho. Preserve as dimensões do conteúdo para evitar deslocamentos de layout e respeite a preferência por movimento reduzido.
+- **Vercel** (recomendado): importe o repositório; `vercel.json` define build, saída, fallback de SPA e cache. Ou `npx vercel --prod`.
+- **Netlify**: build `npm run build`, pasta `dist`; `public/_redirects` cuida do fallback de SPA.
+- **Cloudflare Pages**: build `npm run build`, pasta `dist` (fallback de SPA automático).
 
-São obrigatórios:
-
-- navegação por teclado e foco visível;
-- controle de foco em diálogos e drawers;
-- semântica adequada, labels e mensagens de erro associadas aos campos;
-- alternativas textuais para imagens relevantes;
-- contraste legível e estados não dependentes apenas de cor;
-- feedback acessível para mutations e alterações em tempo real;
-- ausência de overflow horizontal indevido e perda de conteúdo com zoom.
-
-Use os assets do arquivo quando disponíveis e mantenha imagens e fontes necessárias acessíveis à execução local. Documente qualquer substituição de asset ou ajuste de acessibilidade em relação ao layout.
-
-## 9. Testes com Playwright
-
-Entregue testes E2E executáveis com os mocks, cobrindo:
-
-1. Busca, filtros combinados, ordenação, paginação e restauração pelo histórico.
-2. Acesso direto ao detalhe e tratamento de recurso inexistente.
-3. Cadastro, login, expiração de sessão, logout e troca de usuário.
-4. Favoritos, incluindo falha de mutation e recuperação do estado.
-5. Carrinho, quantidades, remoção, cupom e persistência após refresh/login.
-6. Compra completa, do catálogo ao recibo confirmado.
-7. Falha de pagamento, clique repetido e timeout com recuperação do mesmo pedido.
-8. Edição de perfil, avatar, senha e carteiras, com erros de validação.
-9. Alteração de preço/disponibilidade via Socket.IO durante o checkout.
-10. Eventos duplicados ou antigos, desconexão e retomada de pedido pendente.
-11. Navegação por teclado, foco de diálogos e validação de formulários.
-12. Skeletons durante carregamento lento, feedback de falha e recuperação após nova tentativa.
-
-Execute os fluxos principais em Chromium, nos viewports desktop e mobile. Inclua regressão visual de início, detalhe, carrinho e pagamento, com baselines versionadas e dados estáveis.
-
-Cada teste deve partir de um estado isolado. Controle relógio, latência e disparo dos eventos nos cenários sensíveis a tempo. Entregue relatório HTML e traces das falhas.
-
-As verificações devem observar a interface e os resultados das operações. Os testes de tempo real precisam passar pelo cliente Socket.IO e os de REST pelos handlers MSW.
-
-## 10. Performance e Lighthouse
-
-Audite início e detalhe do NFT com Lighthouse em perfis mobile e desktop, usando build otimizado e o cenário padrão dos mocks.
-
-| Categoria | Meta |
-| --- | ---: |
-| Performance | ≥ 90 |
-| Accessibility | ≥ 95 |
-| Best Practices | ≥ 95 |
-| SEO | ≥ 90 |
-
-Execute três medições por página e perfil e reporte a mediana de cada categoria. Versione a configuração da auditoria e entregue relatórios HTML/JSON, versões das ferramentas, ambiente e condições de execução.
-
-Registre LCP, CLS e TBT. Justifique resultados abaixo das metas e identifique as causas. A auditoria deve carregar as imagens, fontes e funcionalidades da entrega, sem simplificações exclusivas para melhorar a pontuação.
-
-## 11. Critérios de avaliação
-
-| Critério | Pontos | Evidência esperada |
-| --- | ---: | --- |
-| Fidelidade visual e responsividade | 20 | Aderência ao Figma e consistência entre tamanhos de tela |
-| Fluxos e experiência de uso | 20 | Compra e conta completas, validações e recuperação de erros |
-| Integração e estado | 15 | Router, Query, Axios, contratos e cache coerentes |
-| Tempo real | 10 | Eventos, reconexão, ordenação e sincronização com REST |
-| Mocking | 10 | MSW, cenários determinísticos, persistência e reset |
-| Testes | 10 | Cobertura dos fluxos e falhas com Playwright |
-| Acessibilidade | 5 | Operação por teclado, semântica, foco e feedback |
-| Performance | 5 | Resultados e análise das auditorias Lighthouse |
-| Arquitetura e documentação | 5 | Tipagem, responsabilidades e execução reproduzível |
-| **Total** | **100** | |
-
-São eliminatórios: ausência de uso efetivo da stack obrigatória, fluxos principais apenas visuais, compra confirmada sem resposta da simulação, exposição de dados entre usuários, eventos simulados diretamente na UI ou ausência de testes E2E executáveis.
-
-## 12. Entrega
-
-Entregue código-fonte, lockfile, assets, mocks, fixtures, testes e configurações de auditoria.
-
-O **deploy é obrigatório**. Envie o link do repositório e uma URL pública da aplicação. Recomenda-se [Vercel](https://vercel.com/docs/frameworks/frontend/vite); [Netlify](https://docs.netlify.com/build/frameworks/framework-setup-guides/vite/) e [Cloudflare Pages](https://developers.cloudflare.com/pages/framework-guides/deploy-a-react-site/) também são aceitos.
-
-A versão publicada deve corresponder ao código entregue e permanecer acessível durante a avaliação, com os mocks e os fluxos de tempo real funcionando. Acesso direto e refresh das rotas devem funcionar no ambiente publicado.
-
-O `README.md` da solução deve conter setup, variáveis de ambiente, credenciais fictícias, seleção e reset dos cenários, comandos de execução e instruções para reproduzir os fluxos de falha.
-
-Documente os contratos REST e eventos, a política de sessão, o estado do carrinho, a estratégia de cache e a reconciliação entre REST e Socket.IO. Registre limitações, decisões de UX e eventuais desvios do Figma em `ARCHITECTURE.md`.
-
-Disponibilize comandos para desenvolvimento com mocks, build, preview, verificação de tipos, lint, testes Playwright e auditoria Lighthouse.
-
-A entrega deve executar a partir de um checkout limpo, sem depender de serviços privados ou do backend de produção.
+Os mocks e o tempo real funcionam no ambiente publicado porque rodam no navegador (service worker `mockServiceWorker.js` + interceptação de WebSocket); o host só precisa servir arquivos estáticos em HTTPS.

@@ -1,0 +1,254 @@
+[
+  {
+    "index": "01",
+    "fur": "Preto",
+    "background": "Céu",
+    "outfit": "Trench coat",
+    "accessory": "Coroa"
+  },
+  {
+    "index": "02",
+    "fur": "Ruivo",
+    "background": "Menta",
+    "outfit": "Trench coat",
+    "accessory": "Fones de ouvido"
+  },
+  {
+    "index": "03",
+    "fur": "Ruivo",
+    "background": "Menta",
+    "outfit": "Gola alta",
+    "accessory": "Óculos escuros"
+  },
+  {
+    "index": "04",
+    "fur": "Cinza",
+    "background": "Creme",
+    "outfit": "Gola alta",
+    "accessory": "Fones de ouvido"
+  },
+  {
+    "index": "05",
+    "fur": "Cinza",
+    "background": "Menta",
+    "outfit": "Trench coat",
+    "accessory": "Óculos escuros"
+  },
+  {
+    "index": "06",
+    "fur": "Cinza",
+    "background": "Rosa antigo",
+    "outfit": "Trench coat",
+    "accessory": "Fones de ouvido"
+  },
+  {
+    "index": "07",
+    "fur": "Preto",
+    "background": "Creme",
+    "outfit": "Moletom",
+    "accessory": "Óculos escuros"
+  },
+  {
+    "index": "08",
+    "fur": "Ruivo",
+    "background": "Céu",
+    "outfit": "Moletom",
+    "accessory": "Chapéu bucket"
+  },
+  {
+    "index": "09",
+    "fur": "Preto",
+    "background": "Menta",
+    "outfit": "Jaqueta jeans",
+    "accessory": "Chapéu bucket"
+  },
+  {
+    "index": "10",
+    "fur": "Cinza",
+    "background": "Céu",
+    "outfit": "Jaqueta varsity",
+    "accessory": "Gorro"
+  },
+  {
+    "index": "11",
+    "fur": "Cinza",
+    "background": "Rosa antigo",
+    "outfit": "Jaqueta varsity",
+    "accessory": "Chapéu bucket"
+  },
+  {
+    "index": "12",
+    "fur": "Preto",
+    "background": "Menta",
+    "outfit": "Trench coat",
+    "accessory": "Óculos escuros"
+  },
+  {
+    "index": "13",
+    "fur": "Cinza",
+    "background": "Areia",
+    "outfit": "Moletom",
+    "accessory": "Gorro"
+  },
+  {
+    "index": "14",
+    "fur": "Ruivo",
+    "background": "Rosa antigo",
+    "outfit": "Jaqueta jeans",
+    "accessory": "Óculos escuros"
+  },
+  {
+    "index": "15",
+    "fur": "Preto",
+    "background": "Creme",
+    "outfit": "Gola alta",
+    "accessory": "Chapéu bucket"
+  },
+  {
+    "index": "16",
+    "fur": "Ruivo",
+    "background": "Menta",
+    "outfit": "Trench coat",
+    "accessory": "Gorro"
+  },
+  {
+    "index": "17",
+    "fur": "Ruivo",
+    "background": "Areia",
+    "outfit": "Jaqueta jeans",
+    "accessory": "Chapéu bucket"
+  },
+  {
+    "index": "18",
+    "fur": "Castanho",
+    "background": "Rosa antigo",
+    "outfit": "Jaqueta varsity",
+    "accessory": "Chapéu bucket"
+  },
+  {
+    "index": "19",
+    "fur": "Castanho",
+    "background": "Areia",
+    "outfit": "Trench coat",
+    "accessory": "Fones de ouvido"
+  },
+  {
+    "index": "20",
+    "fur": "Dourado",
+    "background": "Creme",
+    "outfit": "Gola alta",
+    "accessory": "Chapéu bucket"
+  },
+  {
+    "index": "21",
+    "fur": "Preto",
+    "background": "Menta",
+    "outfit": "Moletom",
+    "accessory": "Nenhum"
+  },
+  {
+    "index": "22",
+    "fur": "Dourado",
+    "background": "Creme",
+    "outfit": "Moletom",
+    "accessory": "Nenhum"
+  },
+  {
+    "index": "23",
+    "fur": "Cinza",
+    "background": "Menta",
+    "outfit": "Trench coat",
+    "accessory": "Nenhum"
+  },
+  {
+    "index": "24",
+    "fur": "Ruivo",
+    "background": "Céu",
+    "outfit": "Jaqueta varsity",
+    "accessory": "Óculos escuros"
+  },
+  {
+    "index": "25",
+    "fur": "Dourado",
+    "background": "Areia",
+    "outfit": "Gola alta",
+    "accessory": "Coroa"
+  },
+  {
+    "index": "26",
+    "fur": "Castanho",
+    "background": "Céu",
+    "outfit": "Gola alta",
+    "accessory": "Chapéu bucket"
+  },
+  {
+    "index": "27",
+    "fur": "Preto",
+    "background": "Creme",
+    "outfit": "Trench coat",
+    "accessory": "Gorro"
+  },
+  {
+    "index": "28",
+    "fur": "Cinza",
+    "background": "Areia",
+    "outfit": "Jaqueta jeans",
+    "accessory": "Chapéu bucket"
+  },
+  {
+    "index": "29",
+    "fur": "Dourado",
+    "background": "Céu",
+    "outfit": "Jaqueta varsity",
+    "accessory": "Fones de ouvido"
+  },
+  {
+    "index": "30",
+    "fur": "Dourado",
+    "background": "Creme",
+    "outfit": "Jaqueta jeans",
+    "accessory": "Chapéu bucket"
+  },
+  {
+    "index": "31",
+    "fur": "Castanho",
+    "background": "Menta",
+    "outfit": "Jaqueta jeans",
+    "accessory": "Óculos escuros"
+  },
+  {
+    "index": "32",
+    "fur": "Cinza",
+    "background": "Creme",
+    "outfit": "Jaqueta jeans",
+    "accessory": "Óculos escuros"
+  },
+  {
+    "index": "33",
+    "fur": "Cinza",
+    "background": "Céu",
+    "outfit": "Trench coat",
+    "accessory": "Coroa"
+  },
+  {
+    "index": "34",
+    "fur": "Cinza",
+    "background": "Creme",
+    "outfit": "Gola alta",
+    "accessory": "Gorro"
+  },
+  {
+    "index": "35",
+    "fur": "Dourado",
+    "background": "Creme",
+    "outfit": "Jaqueta varsity",
+    "accessory": "Óculos escuros"
+  },
+  {
+    "index": "36",
+    "fur": "Castanho",
+    "background": "Rosa antigo",
+    "outfit": "Jaqueta jeans",
+    "accessory": "Gorro"
+  }
+]

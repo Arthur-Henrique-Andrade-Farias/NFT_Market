@@ -1,0 +1,244 @@
+{
+  "environment": {
+    "date": "2026-11-29T16:58:22.871Z",
+    "lighthouse": "13.6.0",
+    "chromeLauncher": "1.2.3",
+    "vite": "8.4.0",
+    "node": "v24.19.0",
+    "chrome": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+    "os": "Linux 6.18.58.1-microsoft-standard-WSL2 (x64)",
+    "cpu": "13th Gen Intel(R) Core(TM) i7-13700H × 20",
+    "memoryGb": 8,
+    "server": "scripts/serve.mjs — estático com brotli/gzip e cache imutável em /assets, localhost",
+    "mocks": "ativos, cenário \"default\" (latência fixa de 120 ms)",
+    "runsPerTarget": 3
+  },
+  "targets": {
+    "performance": 90,
+    "accessibility": 95,
+    "best-practices": 95,
+    "seo": 90
+  },
+  "results": [
+    {
+      "page": "inicio",
+      "label": "Início",
+      "path": "/",
+      "profile": "mobile",
+      "runs": [
+        {
+          "run": 1,
+          "scores": {
+            "performance": 96,
+            "accessibility": 100,
+            "best-practices": 100,
+            "seo": 100
+          },
+          "lcpMs": 2605,
+          "cls": 0,
+          "tbtMs": 88
+        },
+        {
+          "run": 2,
+          "scores": {
+            "performance": 94,
+            "accessibility": 100,
+            "best-practices": 100,
+            "seo": 100
+          },
+          "lcpMs": 2967,
+          "cls": 0,
+          "tbtMs": 96
+        },
+        {
+          "run": 3,
+          "scores": {
+            "performance": 94,
+            "accessibility": 100,
+            "best-practices": 100,
+            "seo": 100
+          },
+          "lcpMs": 2947,
+          "cls": 0,
+          "tbtMs": 80
+        }
+      ],
+      "median": {
+        "scores": {
+          "performance": 94,
+          "accessibility": 100,
+          "best-practices": 100,
+          "seo": 100
+        },
+        "lcpMs": 2947,
+        "cls": 0,
+        "tbtMs": 88
+      }
+    },
+    {
+      "page": "inicio",
+      "label": "Início",
+      "path": "/",
+      "profile": "desktop",
+      "runs": [
+        {
+          "run": 1,
+          "scores": {
+            "performance": 100,
+            "accessibility": 100,
+            "best-practices": 100,
+            "seo": 100
+          },
+          "lcpMs": 781,
+          "cls": 0.009,
+          "tbtMs": 0
+        },
+        {
+          "run": 2,
+          "scores": {
+            "performance": 100,
+            "accessibility": 100,
+            "best-practices": 100,
+            "seo": 100
+          },
+          "lcpMs": 664,
+          "cls": 0.009,
+          "tbtMs": 0
+        },
+        {
+          "run": 3,
+          "scores": {
+            "performance": 100,
+            "accessibility": 100,
+            "best-practices": 100,
+            "seo": 100
+          },
+          "lcpMs": 667,
+          "cls": 0.009,
+          "tbtMs": 0
+        }
+      ],
+      "median": {
+        "scores": {
+          "performance": 100,
+          "accessibility": 100,
+          "best-practices": 100,
+          "seo": 100
+        },
+        "lcpMs": 667,
+        "cls": 0.009,
+        "tbtMs": 0
+      }
+    },
+    {
+      "page": "detalhe",
+      "label": "Detalhe do NFT",
+      "path": "/nft/ape-03",
+      "profile": "mobile",
+      "runs": [
+        {
+          "run": 1,
+          "scores": {
+            "performance": 91,
+            "accessibility": 100,
+            "best-practices": 100,
+            "seo": 100
+          },
+          "lcpMs": 3406,
+          "cls": 0,
+          "tbtMs": 106
+        },
+        {
+          "run": 2,
+          "scores": {
+            "performance": 90,
+            "accessibility": 100,
+            "best-practices": 100,
+            "seo": 100
+          },
+          "lcpMs": 3403,
+          "cls": 0,
+          "tbtMs": 159
+        },
+        {
+          "run": 3,
+          "scores": {
+            "performance": 91,
+            "accessibility": 100,
+            "best-practices": 100,
+            "seo": 100
+          },
+          "lcpMs": 3397,
+          "cls": 0,
+          "tbtMs": 111
+        }
+      ],
+      "median": {
+        "scores": {
+          "performance": 91,
+          "accessibility": 100,
+          "best-practices": 100,
+          "seo": 100
+        },
+        "lcpMs": 3403,
+        "cls": 0,
+        "tbtMs": 111
+      }
+    },
+    {
+      "page": "detalhe",
+      "label": "Detalhe do NFT",
+      "path": "/nft/ape-03",
+      "profile": "desktop",
+      "runs": [
+        {
+          "run": 1,
+          "scores": {
+            "performance": 100,
+            "accessibility": 100,
+            "best-practices": 100,
+            "seo": 100
+          },
+          "lcpMs": 754,
+          "cls": 0,
+          "tbtMs": 0
+        },
+        {
+          "run": 2,
+          "scores": {
+            "performance": 100,
+            "accessibility": 100,
+            "best-practices": 100,
+            "seo": 100
+          },
+          "lcpMs": 749,
+          "cls": 0,
+          "tbtMs": 0
+        },
+        {
+          "run": 3,
+          "scores": {
+            "performance": 100,
+            "accessibility": 100,
+            "best-practices": 100,
+            "seo": 100
+          },
+          "lcpMs": 746,
+          "cls": 0,
+          "tbtMs": 0
+        }
+      ],
+      "median": {
+        "scores": {
+          "performance": 100,
+          "accessibility": 100,
+          "best-practices": 100,
+          "seo": 100
+        },
+        "lcpMs": 749,
+        "cls": 0,
+        "tbtMs": 0
+      }
+    }
+  ]
+}
