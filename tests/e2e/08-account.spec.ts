@@ -139,4 +139,23 @@ test.describe('Perfil e carteiras', () => {
     await expect(primary).toContainText('Ledger Nano')
     await expect(secondary).toContainText('Hot wallet')
   })
+
+  test('o menu "Meu perfil" continua visível em todas as seções e marca a atual', async ({ page }) => {
+    await login(page, USERS.ana, '/account/profile')
+    const menu = page.getByRole('navigation', { name: 'Meu perfil' })
+    const sections = [
+      { link: 'Carteiras', url: /\/account\/wallets$/ },
+      { link: 'Pedidos', url: /\/orders$/ },
+      { link: 'Lista de interesse', url: /\/favorites$/ },
+      { link: 'Dados do perfil', url: /\/account\/profile$/ },
+    ]
+    for (const section of sections) {
+      await menu.getByRole('link', { name: section.link }).click()
+      await expect(page).toHaveURL(section.url)
+      await expect(menu).toBeVisible()
+      // Só a seção aberta fica marcada como atual.
+      await expect(menu.locator('[aria-current="page"]')).toHaveCount(1)
+      await expect(menu.getByRole('link', { name: section.link })).toHaveAttribute('aria-current', 'page')
+    }
+  })
 })

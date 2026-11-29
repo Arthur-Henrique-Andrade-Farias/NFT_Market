@@ -265,7 +265,7 @@ export function OrdersPage() {
     <>
       <MobileTopBar title="Pedidos" />
       <div className="mb-6 flex items-center gap-3">
-        <h1 className="text-2xl max-md:sr-only">Meus pedidos</h1>
+        <h1 className="text-base max-md:sr-only">Meus pedidos</h1>
         <RefreshingBadge active={orders.isFetching && !orders.isPending} />
       </div>
       {orders.isPending ? (
@@ -317,9 +317,9 @@ export function FavoritesPage() {
   return (
     <>
       <MobileTopBar title="Favoritos" />
-      <h1 className="mb-6 text-2xl max-md:sr-only">Lista de interesse</h1>
+      <h1 className="mb-6 text-base max-md:sr-only">Lista de interesse</h1>
       {favorites.isPending ? (
-        <div className="grid grid-cols-2 gap-4 sm:gap-6 md:grid-cols-4" aria-busy="true" aria-label="Carregando favoritos">
+        <div className="grid grid-cols-2 gap-4 sm:gap-6 lg:grid-cols-3" aria-busy="true" aria-label="Carregando favoritos">
           {Array.from({ length: 4 }, (_, index) => (
             <NftCardSkeleton key={index} />
           ))}
@@ -337,7 +337,7 @@ export function FavoritesPage() {
           }
         />
       ) : (
-        <ul className="grid grid-cols-2 gap-4 sm:gap-6 md:grid-cols-4" data-testid="favorites-grid">
+        <ul className="grid grid-cols-2 gap-4 sm:gap-6 lg:grid-cols-3" data-testid="favorites-grid">
           {favorites.data.items.map((nft) => (
             <li key={nft.id}>
               <NftCard nft={nft} />

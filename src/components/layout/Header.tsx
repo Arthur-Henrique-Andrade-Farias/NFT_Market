@@ -37,8 +37,9 @@ export function Header() {
   const entryRef = useRef<HTMLButtonElement>(null)
   const count = cart.data?.summary.itemCount ?? 0
   const onAuthPage = pathname === '/login' || pathname === '/signup'
-  // "Mercado" cobre a jornada de compra: detalhe, carrinho, pagamento e pedidos.
-  const inMarket = /^\/(nft|cart|checkout|orders)/.test(pathname)
+  // "Mercado" cobre a jornada de compra: detalhe, carrinho, pagamento e comprovante.
+  // A lista de pedidos fica na área "Meu perfil", que tem o próprio menu.
+  const inMarket = /^\/(nft|cart|checkout|orders\/)/.test(pathname)
   const isHome = pathname === '/'
   // Na Início, o indicador do menu acompanha a rolagem: passa de "Início" para
   // "Mercado" quando o catálogo chega ao topo da tela.

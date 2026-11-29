@@ -64,7 +64,7 @@ export function AccountLayout() {
         <ul className="flex overflow-x-auto md:block">
           {ACCOUNT_NAV.map((item) => (
             <li key={item.to}>
-              <Link to={item.to} className={cn(navRow, 'text-highlight hover:text-foreground data-[status=active]:border-primary data-[status=active]:font-bold')}>
+              <Link to={item.to} activeOptions={{ exact: true }} className={cn(navRow, 'text-highlight hover:text-foreground data-[status=active]:border-primary data-[status=active]:font-bold')}>
                 <item.icon aria-hidden="true" className="size-[18px]" />
                 {item.label}
               </Link>

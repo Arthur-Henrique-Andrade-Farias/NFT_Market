@@ -98,33 +98,20 @@ const checkoutRoute = createRoute({
   component: lazyRouteComponent(() => import('@/routes/CheckoutPage'), 'CheckoutPage'),
 })
 
-const ordersRoute = createRoute({
-  getParentRoute: () => authRoute,
-  path: '/orders',
-  component: lazyRouteComponent(() => import('@/routes/OrderPages'), 'OrdersPage'),
-})
-
-const orderRoute = createRoute({
-  getParentRoute: () => authRoute,
-  path: '/orders/$orderId',
-  component: lazyRouteComponent(() => import('@/routes/OrderPages'), 'OrderPage'),
-})
-
-const favoritesRoute = createRoute({
-  getParentRoute: () => authRoute,
-  path: '/favorites',
-  component: lazyRouteComponent(() => import('@/routes/OrderPages'), 'FavoritesPage'),
-})
-
+/**
+ * Área "Meu perfil": perfil, carteiras, pedidos e lista de interesse dividem o
+ * mesmo layout com o menu lateral, então quem entra em uma seção continua vendo
+ * as outras. É uma rota sem caminho próprio: os endereços continuam os mesmos.
+ */
 const accountRoute = createRoute({
   getParentRoute: () => authRoute,
-  path: '/account',
+  id: 'account',
   component: lazyRouteComponent(() => import('@/routes/AccountPages'), 'AccountLayout'),
 })
 
 const accountIndexRoute = createRoute({
   getParentRoute: () => accountRoute,
-  path: '/',
+  path: '/account',
   beforeLoad: () => {
     throw redirect({ to: '/account/profile' })
   },
@@ -132,14 +119,34 @@ const accountIndexRoute = createRoute({
 
 const profileRoute = createRoute({
   getParentRoute: () => accountRoute,
-  path: '/profile',
+  path: '/account/profile',
   component: lazyRouteComponent(() => import('@/routes/AccountPages'), 'ProfilePage'),
 })
 
 const walletsRoute = createRoute({
   getParentRoute: () => accountRoute,
-  path: '/wallets',
+  path: '/account/wallets',
   component: lazyRouteComponent(() => import('@/routes/AccountPages'), 'WalletsPage'),
+})
+
+const ordersRoute = createRoute({
+  getParentRoute: () => accountRoute,
+  path: '/orders',
+  component: lazyRouteComponent(() => import('@/routes/OrderPages'), 'OrdersPage'),
+})
+
+const favoritesRoute = createRoute({
+  getParentRoute: () => accountRoute,
+  path: '/favorites',
+  component: lazyRouteComponent(() => import('@/routes/OrderPages'), 'FavoritesPage'),
+})
+
+// O comprovante do pedido fica fora do menu lateral: é a tela de confirmação
+// da compra, centralizada como no layout.
+const orderRoute = createRoute({
+  getParentRoute: () => authRoute,
+  path: '/orders/$orderId',
+  component: lazyRouteComponent(() => import('@/routes/OrderPages'), 'OrderPage'),
 })
 
 const routeTree = rootRoute.addChildren([
@@ -150,10 +157,8 @@ const routeTree = rootRoute.addChildren([
   signupRoute,
   authRoute.addChildren([
     checkoutRoute,
-    ordersRoute,
     orderRoute,
-    favoritesRoute,
-    accountRoute.addChildren([accountIndexRoute, profileRoute, walletsRoute]),
+    accountRoute.addChildren([accountIndexRoute, profileRoute, walletsRoute, ordersRoute, favoritesRoute]),
   ]),
 ])
 
