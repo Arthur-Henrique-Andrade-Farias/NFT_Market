@@ -59,12 +59,31 @@ export const COLLECTIONS = [
   { id: 'utilidade', name: 'Utilidade' },
 ] as const
 
-/** As quatro artes do Figma e os nomes usados com cada uma. */
+/**
+ * As quatro artes do Figma. Cada uma é usada por 9 NFTs, e cada NFT tem um nome
+ * próprio: dois cards com a mesma arte nunca compartilham o nome.
+ */
 const CHARACTERS = [
-  { art: '/nfts/emerald', names: ['Emerald Ape', 'Jade Regent', 'Varsity Ape'], traits: ['Óculos', 'Esmeralda'] },
-  { art: '/nfts/sage', names: ['Sage Nomad', 'Violet Nomad', 'Cosmic Bloom'], traits: ['Chapéu', 'Moletom'] },
-  { art: '/nfts/baron', names: ['Neon Vessel', 'Ivory Baron', 'Midnight Baron'], traits: ['Brinco', 'Gola alta'] },
-  { art: '/nfts/golden', names: ['Golden Beat', 'Golden Signal', 'Amber Echo'], traits: ['Fones', 'Jaqueta'] },
+  {
+    art: '/nfts/emerald',
+    names: ['Emerald Ape', 'Jade Regent', 'Varsity Ape', 'Verdant Duke', 'Malachite Ace', 'Clover Captain', 'Forest Scholar', 'Mint Maverick', 'Olive Prefect'],
+    traits: ['Óculos', 'Esmeralda'],
+  },
+  {
+    art: '/nfts/sage',
+    names: ['Sage Nomad', 'Violet Nomad', 'Cosmic Bloom', 'Lilac Drifter', 'Moss Wanderer', 'Plum Pilgrim', 'Dusk Voyager', 'Iris Rambler', 'Fern Hermit'],
+    traits: ['Chapéu', 'Moletom'],
+  },
+  {
+    art: '/nfts/baron',
+    names: ['Neon Vessel', 'Ivory Baron', 'Midnight Baron', 'Onyx Consul', 'Shadow Envoy', 'Velvet Regent', 'Obsidian Earl', 'Noir Marquis', 'Raven Count'],
+    traits: ['Brinco', 'Gola alta'],
+  },
+  {
+    art: '/nfts/golden',
+    names: ['Golden Beat', 'Golden Signal', 'Amber Echo', 'Honey Tempo', 'Saffron Pulse', 'Sunset Riff', 'Topaz Chorus', 'Marigold Groove', 'Copper Tune'],
+    traits: ['Fones', 'Jaqueta'],
+  },
 ] as const
 
 const NETWORKS: ListingNetwork[] = ['ethereum', 'polygon', 'solana']

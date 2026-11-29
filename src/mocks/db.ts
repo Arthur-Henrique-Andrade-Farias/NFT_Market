@@ -29,7 +29,7 @@ export interface DbState {
   flags: { driftApplied: boolean; orderTimeoutsUsed: number }
 }
 
-const DB_KEY = 'jm:mock-db:v3'
+const DB_KEY = 'jm:mock-db:v4'
 const SCENARIO_KEY = 'jm:mock-scenario'
 
 let state: DbState | null = null
