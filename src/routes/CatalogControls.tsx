@@ -7,7 +7,7 @@ import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '
 import { Skeleton } from '@/components/ui/skeleton'
 import { Slider } from '@/components/ui/slider'
 import { LISTING_NETWORK_LABEL, SORT_LABEL, sortSchema, type NftListResponse, type NftSort } from '@/contracts'
-import { formatEth } from '@/lib/eth'
+import { formatEth, isEthString } from '@/lib/eth'
 import { cn } from '@/lib/utils'
 import { ethToMilli, milliToEth, toggleInList, type HomeSearch } from './home-search'
 
@@ -43,10 +43,25 @@ function FilterRow({ label, count, checked, onToggle }: { label: string; count: 
   )
 }
 
+/** Aceita "0,5" ou "0.5" e devolve mili-ETH, ou null se não for um valor válido. */
+function parseMilli(text: string): number | null {
+  const value = text.trim().replace(',', '.')
+  return isEthString(value) ? ethToMilli(value) : null
+}
+
+const toField = (milli: number) => milliToEth(milli).replace('.', ',')
+
 function PriceFilter({ search, facets, update }: FiltersProps) {
+  const id = useId()
   const bounds: [number, number] = facets ? [Math.floor(ethToMilli(facets.priceRange.min)), Math.ceil(ethToMilli(facets.priceRange.max))] : [0, 1000]
   const applied: [number, number] = [search.min ? ethToMilli(search.min) : bounds[0], search.max ? ethToMilli(search.max) : bounds[1]]
-  const [range, setRange] = useState<[number, number]>(applied)
+  const [range, setRangeState] = useState<[number, number]>(applied)
+  // Texto dos campos: fica separado do slider para a pessoa poder digitar livremente.
+  const [fields, setFields] = useState<[string, string]>([toField(applied[0]), toField(applied[1])])
+  const setRange = (next: [number, number]) => {
+    setRangeState(next)
+    setFields([toField(next[0]), toField(next[1])])
+  }
   const appliedKey = `${applied[0]}-${applied[1]}`
   // Quando a URL muda (voltar/avançar, limpar filtros), o controle acompanha.
   const [lastApplied, setLastApplied] = useState(appliedKey)
@@ -55,6 +70,15 @@ function PriceFilter({ search, facets, update }: FiltersProps) {
     setRange(applied)
   }
   const dirty = range[0] !== applied[0] || range[1] !== applied[1]
+
+  // Ao sair do campo, o valor digitado é validado, limitado à faixa e refletido no slider.
+  const commitField = (index: 0 | 1) => {
+    const typed = parseMilli(fields[index])
+    if (typed === null) return setFields([toField(range[0]), toField(range[1])])
+    const clamped = Math.min(Math.max(typed, bounds[0]), bounds[1])
+    setRange(index === 0 ? [Math.min(clamped, range[1]), range[1]] : [range[0], Math.max(clamped, range[0])])
+  }
+  const fieldClass = 'h-9 w-full rounded-[3px] border border-border bg-background px-2 text-sm outline-none focus-visible:border-ring'
 
   return (
     <fieldset className="grid gap-4">
@@ -74,6 +98,41 @@ function PriceFilter({ search, facets, update }: FiltersProps) {
       <p className="px-3 text-sm text-foreground" data-testid="price-range-label">
         Preço: {formatEth(milliToEth(range[0])).replace(' ETH', '')} - {formatEth(milliToEth(range[1]))}
       </p>
+      {/* Campos de mínimo e máximo: o slider é impreciso, sobretudo no toque. */}
+      <div className="grid grid-cols-2 gap-3 px-3">
+        <div className="grid gap-1">
+          <label htmlFor={`${id}-min`} className="text-xs text-muted-foreground">
+            Mínimo (ETH)
+          </label>
+          <input
+            id={`${id}-min`}
+            inputMode="decimal"
+            autoComplete="off"
+            className={fieldClass}
+            value={fields[0]}
+            disabled={!facets}
+            onChange={(event) => setFields([event.target.value, fields[1]])}
+            onBlur={() => commitField(0)}
+            onKeyDown={(event) => event.key === 'Enter' && commitField(0)}
+          />
+        </div>
+        <div className="grid gap-1">
+          <label htmlFor={`${id}-max`} className="text-xs text-muted-foreground">
+            Máximo (ETH)
+          </label>
+          <input
+            id={`${id}-max`}
+            inputMode="decimal"
+            autoComplete="off"
+            className={fieldClass}
+            value={fields[1]}
+            disabled={!facets}
+            onChange={(event) => setFields([fields[0], event.target.value])}
+            onBlur={() => commitField(1)}
+            onKeyDown={(event) => event.key === 'Enter' && commitField(1)}
+          />
+        </div>
+      </div>
       <Button
         type="button"
         className="ml-3 h-9 justify-self-start px-3 text-base"
@@ -100,7 +159,10 @@ export function Filters({ search, facets, update }: FiltersProps) {
       <fieldset>
         <legend className="mb-3 text-lg font-bold">Coleções</legend>
         {facets
-          ? facets.collections.map((collection) => (
+          ? // Em ordem alfabética: é mais fácil achar uma coleção do que na ordem do layout.
+            [...facets.collections]
+              .sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'))
+              .map((collection) => (
               <FilterRow
                 key={collection.id}
                 label={collection.name}

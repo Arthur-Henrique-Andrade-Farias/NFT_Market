@@ -89,6 +89,46 @@ test.describe('Catálogo', () => {
     await expect(page).toHaveURL(/collection=arte-digital/)
   })
 
+  test('preço por campos de mínimo e máximo, ordenação Z–A e coleções em ordem alfabética', async ({ page }) => {
+    await page.goto('/')
+    await expect(page.getByTestId('result-count')).toHaveText('36 NFTs encontrados')
+    const filters = await openFilters(page)
+
+    // Coleções em ordem alfabética.
+    await expect(filters.getByRole('group', { name: 'Coleções' }).getByRole('checkbox')).toHaveCount(9)
+    const collections = await filters.getByRole('group', { name: 'Coleções' }).getByRole('checkbox').allTextContents()
+    const names = collections.map((text) => text.replace(/\s*\(\d+\)$/, '').trim())
+    expect(names).toEqual([...names].sort((a, b) => a.localeCompare(b, 'pt-BR')))
+    expect(names[0]).toBe('Arte 3D')
+
+    // Valor inválido volta ao anterior; vírgula decimal é aceita.
+    const min = filters.getByLabel('Mínimo (ETH)')
+    const max = filters.getByLabel('Máximo (ETH)')
+    await min.fill('abc')
+    await min.press('Enter')
+    await expect(min).toHaveValue('0,045')
+    await min.fill('1')
+    await max.fill('2,5')
+    await max.press('Enter')
+    await expect(filters.getByTestId('price-range-label')).toHaveText('Preço: 1,00 - 2,50 ETH')
+    await filters.getByRole('button', { name: 'Aplicar' }).click()
+    await closeFilters(page)
+    await expect(page).toHaveURL(/min=/)
+    await expect(page).toHaveURL(/max=/)
+    await expect(page.getByTestId('result-count')).not.toHaveText('36 NFTs encontrados')
+    for (const price of await prices(page)) {
+      expect(price).toBeGreaterThanOrEqual(1)
+      expect(price).toBeLessThanOrEqual(2.5)
+    }
+
+    // Ordenação de Z a A.
+    await sortBy(page, 'Nome (Z–A)')
+    await expect(page).toHaveURL(/sort=name-desc/)
+    const titles = () => page.getByTestId('catalog-grid').getByRole('heading', { level: 3 }).allTextContents()
+    await expect.poll(async () => titles()).toEqual([...(await titles())].sort((a, b) => b.localeCompare(a, 'pt-BR')))
+    expect((await titles()).length).toBeGreaterThan(1)
+  })
+
   test('abas do catálogo filtram lançamentos e tendências', async ({ page }) => {
     await page.goto('/')
     await expect(page.getByTestId('result-count')).toHaveText('36 NFTs encontrados')

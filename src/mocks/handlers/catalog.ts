@@ -66,6 +66,8 @@ export const catalogHandlers = [
           return compareEth(b.priceFromEth, a.priceFromEth) || a.id.localeCompare(b.id)
         case 'name':
           return a.name.localeCompare(b.name, 'pt-BR') || a.id.localeCompare(b.id)
+        case 'name-desc':
+          return b.name.localeCompare(a.name, 'pt-BR') || a.id.localeCompare(b.id)
         default:
           return b.createdAt.localeCompare(a.createdAt)
       }

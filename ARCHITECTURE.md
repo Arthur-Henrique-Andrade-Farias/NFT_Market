@@ -242,13 +242,40 @@ Li o layout pela **API oficial do Figma** (estrutura dos 15 frames, textos, tipo
 
 Implementei os frames mobile como foram desenhados: abaixo de 768 px não há cabeçalho global; a Início tem a busca com o botão de filtros no topo, o hero em cartão e a barra inferior com o botão central; detalhe, carrinho e pagamento têm barra superior com "voltar" e as ações fixas ou em pílula no rodapé; login e cadastro são telas cheias.
 
+### Melhorias que adotei a partir da análise do Figma
+
+Antes de fechar a interface, analisei o arquivo do Figma junto com os comentários deixados nele e comparei com o enunciado. Encontrei pontos em que o desenho contradiz um requisito, tem inconsistências entre telas ou prejudica o uso. Nesses casos decidi ajustar, e registro aqui o que mudei e por quê:
+
+| O que ajustei | Como está no Figma | Por que mudei |
+| --- | --- | --- |
+| Filtros como checkboxes | Linhas de texto em que só a cor indica a seleção | O enunciado pede filtros combináveis; com vários ativos, só a cor não deixa claro o que está selecionado (e estado não pode depender só de cor) |
+| Preço com campos de mínimo e máximo, além do slider | Apenas o slider | Slider é impreciso, principalmente no toque; digitar o valor é mais rápido e exato. Aceito vírgula ou ponto e valido contra a faixa do catálogo |
+| Ordenação com cinco opções (recentes, menor e maior preço, A–Z, Z–A) | Só "Listados recentemente" aparece | O enunciado exige ordenação e o desenho não lista as opções; completei o conjunto esperado |
+| Coleções em ordem alfabética | Sem ordem aparente | Achar uma coleção numa lista ordenada é mais rápido do que varrer uma lista arbitrária |
+| Ícones nos três destaques do rodapé | Letras W, C e D dentro dos círculos | As letras não informam nada; um ícone que ilustra o texto (escudo, pincel, sino) comunica o assunto de relance |
+| Fundo escurecido a 60% atrás de diálogos e painéis | O modal de login aparece sobre a página sem escurecê-la | O escurecimento dá foco ao formulário e separa o que é interativo do que está bloqueado |
+| Grade nivelada no mobile | Cards da segunda coluna deslocados para baixo | O desalinhamento dificulta comparar itens lado a lado e parecia um erro, não uma intenção |
+| Títulos do cartão "NFT em destaque" alinhados | "Oferta limitada" deslocado em relação ao título | Dois textos do mesmo bloco com alinhamentos diferentes parecem defeito |
+| Nome e preço em todos os cards | Um card do catálogo aparece sem nome nem preço | O catálogo é gerado dos dados; todo NFT precisa mostrar as mesmas informações |
+| Mesmo ID de token em todas as telas | O mesmo item aparece com IDs diferentes no carrinho e no pagamento | O ID é um dado do NFT; ele não pode mudar de uma tela para outra |
+| Botão de diminuir desabilitado na quantidade mínima | Sempre ativo | Evita uma ação que não faz nada e informa o limite a quem usa leitor de tela |
+| Linha sob o cabeçalho em todas as telas | Só algumas telas têm a linha | Cabeçalho é um componente único; variar entre telas seria inconsistência |
+| Seta "anterior" na paginação e contagem de resultados | Só a seta "próxima" | Sem ela não há como voltar uma página; a contagem mostra o efeito dos filtros |
+| Primeira opção de carteira no pagamento é WalletConnect | No desktop a primeira opção é um selo com os três nomes | Segui o frame mobile, em que as três opções são reais |
+| Estados "pendente" e "recusado" do pedido | Só "confirmado" está desenhado | O enunciado exige os três; usei o mesmo cartão, trocando ícone, título e texto |
+
+Além desses, os comentários apontam vários desalinhamentos, margens e paddings irregulares no desenho. Não reproduzi essas irregularidades: usei uma escala de espaçamento única e grades regulares, que é o que o desenho pretendia.
+
+O que mantive do Figma mesmo havendo questionamento: o tema é apenas escuro (não há tema claro no arquivo nem no enunciado) e o fundo dos cards do catálogo tem a cor diferente do fundo da página, como desenhado.
+
+### Outros desvios
+
 Em alguns pontos eu me afastei do layout de propósito, sempre por requisito do enunciado, por acessibilidade ou por escopo:
 
 | Item | Desvio e motivo |
 | --- | --- |
 | Galeria do detalhe | O arquivo traz uma única arte por NFT (as 4 miniaturas são iguais). Para a galeria ser funcional, as miniaturas são recortes da mesma arte (retrato, close, figurino, espelhado). No mobile, onde o frame não mostra miniaturas, elas ficam em uma linha sob a imagem |
 | Catálogo | Além do layout, há campo de busca no desktop, contagem de resultados, "Limpar filtros" e "Somente disponíveis" — exigidos pelo enunciado (busca e filtros na URL). As contagens das coleções refletem as fixtures (36 NFTs), não os números ilustrativos do frame. No mobile a ordenação fica logo abaixo das abas (o frame não a mostra, mas o enunciado a exige) |
-| Filtros | As linhas de "Coleções" e "Rede" têm a aparência do layout, mas são checkboxes (filtros combináveis) e mostram um "✓" quando ativas, para o estado não depender só de cor |
 | Criadores, Aprenda, Diário da Cunhagem, newsletter, login social, itens "Atividade/Ofertas/Arquivos baixados/Suporte" | Fora do escopo declarado no enunciado: aparecem como no layout, mas desabilitados ou como texto ("Em breve", "indisponível nesta demonstração"), sem aparentar sucesso |
 | Rodapé | Os itens com tela correspondente são links reais: "Meu perfil", "Minha coleção" (pedidos), "Lista de interesse", "Carteira e segurança" (carteiras) e as cinco coleções (catálogo já filtrado). Central de ajuda, atividade, estúdio do criador, políticas e redes sociais não têm tela nesta entrega e ficam desabilitados |
 | Pagamento | O frame desktop repete campos da carteira (endereço, tipo, ENS) que aqui vêm das carteiras cadastradas, como manda o enunciado e como mostra o frame mobile. Há uma etapa de **revisão** antes de confirmar, também exigida pelo enunciado |
@@ -276,10 +303,10 @@ As medições estão em [`lighthouse/reports/summary.md`](./lighthouse/reports/s
 
 ### O que limita a Performance em mobile
 
-Atingi todas as metas (Início 91, detalhe 94). As pontuações em mobile são as mais sensíveis, então deixo registrado o que as limita:
+Atingi todas as metas (Início 91, detalhe 93). As pontuações em mobile são as mais sensíveis, então deixo registrado o que as limita:
 
 - No layout mobile o maior elemento da primeira dobra depende de dados (o primeiro card do catálogo na Início; a imagem da galeria no detalhe). No perfil simulado (CPU 4× mais lenta, Slow 4G), antes dele o navegador precisa baixar e executar o bundle da aplicação (~187 kB gzip) e a camada de mocks (~61 kB gzip), registrar o service worker e só então chamar a API. Isso resulta em LCP ≈ 3,0–3,3 s e TBT ≈ 100–140 ms.
-- As medições individuais variam alguns pontos (Início: 90–92; detalhe: 93–94), por isso a auditoria usa a mediana de três.
+- As medições individuais variam alguns pontos (Início: 90–92; detalhe: 92–94), por isso a auditoria usa a mediana de três.
 - O LCP observado sem throttling fica abaixo de 1 s; os valores acima são a estimativa do modelo de throttling simulado.
 - Com uma API real, a camada de mocks sai inteira do caminho crítico.
 

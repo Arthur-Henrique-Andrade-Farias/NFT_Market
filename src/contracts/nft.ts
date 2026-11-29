@@ -28,13 +28,14 @@ export const CATALOG_TAB_LABEL: Record<CatalogTab, string> = {
   trending: 'Em alta',
 }
 
-export const sortSchema = z.enum(['recent', 'price-asc', 'price-desc', 'name'])
+export const sortSchema = z.enum(['recent', 'price-asc', 'price-desc', 'name', 'name-desc'])
 export type NftSort = z.infer<typeof sortSchema>
 export const SORT_LABEL: Record<NftSort, string> = {
   recent: 'Listados recentemente',
   'price-asc': 'Menor preço',
   'price-desc': 'Maior preço',
   name: 'Nome (A–Z)',
+  'name-desc': 'Nome (Z–A)',
 }
 
 /** Imagem em duas resoluções (o cliente escolhe via `srcset`). */

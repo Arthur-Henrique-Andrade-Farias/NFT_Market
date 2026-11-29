@@ -90,7 +90,7 @@ function SpotlightCard() {
         <h2 id="spotlight-title" className="text-2xl font-bold text-highlight uppercase">
           NFT em destaque
         </h2>
-        <p className="mt-2 text-center text-xl font-bold uppercase">Oferta limitada</p>
+        <p className="mt-2 text-xl font-bold uppercase">Oferta limitada</p>
       </div>
       {nft ? (
         <Link to="/nft/$nftId" params={{ nftId: nft.id }} aria-label={`Ver ${nft.name}, NFT em destaque`}>
@@ -251,7 +251,7 @@ function Catalog() {
               />
             ) : data ? (
               <>
-                <ul className={cn('grid grid-cols-2 gap-x-4 gap-y-8 transition-opacity max-md:[&>li:nth-child(even)]:translate-y-8 max-md:pb-8 sm:gap-x-8 md:grid-cols-3 md:gap-y-10', stale && 'opacity-60')} aria-busy={stale} data-testid="catalog-grid">
+                <ul className={cn('grid grid-cols-2 gap-x-4 gap-y-8 transition-opacity sm:gap-x-8 md:grid-cols-3 md:gap-y-10', stale && 'opacity-60')} aria-busy={stale} data-testid="catalog-grid">
                   {data.items.map((nft, index) => (
                     <li key={nft.id}>
                       <NftCard nft={nft} priority={index < 3} />

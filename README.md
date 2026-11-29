@@ -125,7 +125,7 @@ npm run test:report      # relatório HTML em playwright-report/
 
 | Spec | Cobertura |
 | --- | --- |
-| `01-catalog` | Busca, filtros combinados (coleção e rede), abas, ordenação, paginação, histórico, vazio, fora de ordem, erro 500, rota inexistente |
+| `01-catalog` | Busca, filtros combinados (coleção e rede), preço por campos, abas, ordenação (inclusive Z–A), paginação, histórico, rodapé, vazio, fora de ordem, erro 500, rota inexistente |
 | `02-detail` | Acesso direto, NFT inexistente, edição indisponível, esgotado, limite de quantidade |
 | `03-auth` | Cadastro, conflito, login, expiração (relógio e em chamada), logout, troca de usuário |
 | `04-favorites` | Persistência, falha de mutation com rollback e recuperação |
@@ -152,10 +152,10 @@ Resultado versionado (mediana de 3 medições — detalhes e ambiente em [`light
 
 | Página | Perfil | Performance | Accessibility | Best Practices | SEO | LCP | CLS | TBT |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| Início | mobile | 91 | 100 | 100 | 100 | 3300 ms | 0 | 142 ms |
+| Início | mobile | 91 | 100 | 100 | 100 | 3300 ms | 0 | 157 ms |
 | Início | desktop | 100 | 100 | 100 | 100 | 707 ms | 0 | 0 ms |
-| Detalhe do NFT | mobile | 94 | 100 | 100 | 100 | 3033 ms | 0 | 105 ms |
-| Detalhe do NFT | desktop | 100 | 100 | 100 | 100 | 651 ms | 0 | 0 ms |
+| Detalhe do NFT | mobile | 93 | 100 | 100 | 100 | 3047 ms | 0 | 117 ms |
+| Detalhe do NFT | desktop | 100 | 100 | 100 | 100 | 760 ms | 0 | 0 ms |
 
 Atingi as 16 metas. No `ARCHITECTURE.md` eu explico [o que limita as pontuações em mobile](./ARCHITECTURE.md#performance) e o que fiz para chegar a esses números.
 

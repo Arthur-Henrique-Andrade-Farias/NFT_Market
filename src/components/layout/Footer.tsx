@@ -1,10 +1,11 @@
 import { Link } from '@tanstack/react-router'
+import { BellRing, Brush, ShieldCheck } from 'lucide-react'
 import { useConnectionStatus } from '@/realtime/socket'
 
 const FEATURES = [
-  { letter: 'W', title: 'Segurança da carteira', text: 'Proteja sua carteira e colecione arte digital verificada com confiança.' },
-  { letter: 'C', title: 'Criadores em destaque', text: 'Conheça artistas, estúdios e comunidades que moldam a cultura digital na rede.' },
-  { letter: 'D', title: 'Alertas de lançamentos', text: 'Receba calendários de cunhagem, novidades de listas de acesso e análises do mercado.' },
+  { icon: ShieldCheck, title: 'Segurança da carteira', text: 'Proteja sua carteira e colecione arte digital verificada com confiança.' },
+  { icon: Brush, title: 'Criadores em destaque', text: 'Conheça artistas, estúdios e comunidades que moldam a cultura digital na rede.' },
+  { icon: BellRing, title: 'Alertas de lançamentos', text: 'Receba calendários de cunhagem, novidades de listas de acesso e análises do mercado.' },
 ]
 
 /**
@@ -38,10 +39,10 @@ const COLUMNS: { title: string; items: FooterItem[] }[] = [
   {
     title: 'Coleções',
     items: [
+      { label: 'Arte 3D', collection: 'arte-3d' },
       { label: 'Arte digital', collection: 'arte-digital' },
       { label: 'Fotografia', collection: 'fotografia' },
       { label: 'Música', collection: 'musica' },
-      { label: 'Arte 3D', collection: 'arte-3d' },
       { label: 'Utilidade', collection: 'utilidade' },
     ],
   },
@@ -85,8 +86,8 @@ export function Footer() {
           <div className="grid gap-8 px-6 py-8 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_1fr_1.25fr] lg:gap-0 lg:px-12">
             {FEATURES.map((feature, index) => (
               <div key={feature.title} className={`flex min-w-0 flex-col gap-3 lg:pr-6 ${index > 0 ? 'lg:border-l lg:border-primary/60 lg:pl-4' : ''}`}>
-                <span aria-hidden="true" className="grid size-[74px] place-items-center rounded-full bg-primary text-xl font-bold text-primary-foreground">
-                  {feature.letter}
+                <span className="grid size-[74px] place-items-center rounded-full bg-primary text-primary-foreground">
+                  <feature.icon aria-hidden="true" className="size-8" />
                 </span>
                 <h2 className="text-base">{feature.title}</h2>
                 <p className="max-w-56 text-[15px] leading-relaxed text-muted-foreground">{feature.text}</p>
