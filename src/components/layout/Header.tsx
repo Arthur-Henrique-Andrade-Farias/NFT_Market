@@ -1,16 +1,19 @@
 import { Link, useNavigate, useRouterState } from '@tanstack/react-router'
 import { LogIn, Search, ShoppingCart, User as UserIcon } from 'lucide-react'
-import { lazy, Suspense, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { signOut } from '@/auth/session'
 import { useAuth } from '@/auth/session-store'
 import type { AuthMode } from '@/components/auth/AuthDialog'
 import { Button } from '@/components/ui/button'
 import { useCart } from '@/features/cart'
+import { goToCatalog, isCatalogInView, requestCatalogScroll } from '@/lib/catalog-scroll'
 import { toast } from '@/lib/notify'
 import { cn } from '@/lib/utils'
 
 // Formulários de autenticação só são baixados quando o diálogo é aberto.
 const AuthDialog = lazy(() => import('@/components/auth/AuthDialog'))
+
+const smooth = (): ScrollBehavior => (window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth')
 
 const navItem = 'relative flex h-full items-center px-1 text-base tracking-wide transition-colors hover:text-highlight'
 const navActive = 'font-bold text-highlight after:absolute after:inset-x-0 after:bottom-[-1px] after:h-[3px] after:bg-primary'
@@ -37,6 +40,18 @@ export function Header() {
   // "Mercado" cobre a jornada de compra: detalhe, carrinho, pagamento e pedidos.
   const inMarket = /^\/(nft|cart|checkout|orders)/.test(pathname)
   const isHome = pathname === '/'
+  // Na Início, o indicador do menu acompanha a rolagem: passa de "Início" para
+  // "Mercado" quando o catálogo chega ao topo da tela.
+  const [catalogInView, setCatalogInView] = useState(false)
+  useEffect(() => {
+    if (!isHome) return
+    const update = () => setCatalogInView(isCatalogInView())
+    update()
+    window.addEventListener('scroll', update, { passive: true })
+    return () => window.removeEventListener('scroll', update)
+  }, [isHome])
+  const marketActive = inMarket || (isHome && catalogInView)
+  const homeActive = isHome && !catalogInView
 
   const handleLogout = async () => {
     await signOut()
@@ -52,19 +67,41 @@ export function Header() {
         </Link>
 
         <nav aria-label="Principal" className="mx-auto flex h-full items-stretch gap-10">
-          <Link to="/" className={cn(navItem, isHome && navActive)} aria-current={isHome ? 'page' : undefined}>
+          {/*
+            "Início" e "Mercado" são a mesma rota (topo e catálogo), então uso âncoras
+            próprias: o componente Link marcaria as duas como página atual.
+          */}
+          <a
+            href="/"
+            className={cn(navItem, homeActive && navActive)}
+            aria-current={homeActive ? 'page' : undefined}
+            onClick={(event) => {
+              event.preventDefault()
+              if (isHome) window.scrollTo({ top: 0, behavior: smooth() })
+              else void navigate({ to: '/' })
+            }}
+          >
             Início
-          </Link>
-          <Link to="/" hash="catalogo" className={cn(navItem, inMarket && navActive)} aria-current={inMarket ? 'page' : undefined}>
+          </a>
+          <a
+            href="/"
+            className={cn(navItem, marketActive && navActive)}
+            aria-current={marketActive ? 'page' : undefined}
+            onClick={(event) => {
+              event.preventDefault()
+              requestCatalogScroll()
+              if (!isHome) void navigate({ to: '/' })
+            }}
+          >
             Mercado
-          </Link>
+          </a>
           <UnavailableItem>Criadores</UnavailableItem>
           <UnavailableItem>Aprenda</UnavailableItem>
         </nav>
 
         <div className="flex items-center gap-3">
           <Button asChild variant="ghost" size="icon">
-            <Link to="/" hash="catalogo" aria-label="Buscar NFTs no catálogo">
+            <Link to="/" onClick={goToCatalog} aria-label="Buscar NFTs no catálogo">
               <Search aria-hidden="true" className="size-5" />
             </Link>
           </Button>

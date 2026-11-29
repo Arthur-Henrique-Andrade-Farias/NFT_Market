@@ -1,4 +1,5 @@
 import { Link } from '@tanstack/react-router'
+import { goToCatalog } from '@/lib/catalog-scroll'
 
 /** Trilha do layout: "Início / Mercado / …". */
 export function Breadcrumb({ current }: { current?: string }) {
@@ -8,7 +9,7 @@ export function Breadcrumb({ current }: { current?: string }) {
         Início
       </Link>
       {' / '}
-      <Link to="/" hash="catalogo" className="underline-offset-4 hover:underline">
+      <Link to="/" onClick={goToCatalog} className="underline-offset-4 hover:underline">
         Mercado
       </Link>
       {current ? (

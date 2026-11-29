@@ -16,6 +16,7 @@ import type { Cart, CartItem } from '@/contracts'
 import { useApplyCoupon, useCart, useRemoveCartItem, useRemoveCoupon, useUpdateCartItem } from '@/features/cart'
 import { useNftList } from '@/features/catalog'
 import { toApiError } from '@/lib/api-error'
+import { goToCatalog } from '@/lib/catalog-scroll'
 import { formatEth } from '@/lib/eth'
 import { useIsMobile } from '@/lib/use-is-mobile'
 import { useTitle } from '@/lib/use-title'
@@ -256,7 +257,7 @@ export function CartPage() {
                 <Link to="/checkout">Conectar e finalizar</Link>
               </Button>
             )}
-            <Link to="/" hash="catalogo" className="text-center text-[15px] text-highlight underline-offset-4 hover:underline">
+            <Link to="/" onClick={goToCatalog} className="text-center text-[15px] text-highlight underline-offset-4 hover:underline">
               Continuar explorando
             </Link>
           </aside>

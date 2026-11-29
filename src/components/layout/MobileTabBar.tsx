@@ -2,6 +2,7 @@ import { Link, useRouterState } from '@tanstack/react-router'
 import { Heart, Home, ScanLine, ShoppingCart, User } from 'lucide-react'
 import { useAuth } from '@/auth/session-store'
 import { useCart } from '@/features/cart'
+import { goToCatalog } from '@/lib/catalog-scroll'
 
 const item = 'grid h-14 place-items-center text-muted-foreground transition-colors hover:text-highlight data-[status=active]:text-highlight [&[data-status=active]_svg]:fill-current'
 
@@ -30,7 +31,7 @@ export function MobileTabBar() {
       <Link to="/favorites" className={item} aria-label="Favoritos">
         <Heart aria-hidden="true" className="size-5" />
       </Link>
-      <Link to="/" hash="catalogo" aria-label="Explorar o mercado" activeProps={{ 'data-status': undefined }} className="relative -top-5 mx-auto grid size-16 place-items-center rounded-full bg-gradient-to-br from-primary to-[#a8683a] text-primary-foreground shadow-lg ring-8 ring-background">
+      <Link to="/" onClick={goToCatalog} aria-label="Explorar o mercado" activeProps={{ 'data-status': undefined }} className="relative -top-5 mx-auto grid size-16 place-items-center rounded-full bg-gradient-to-br from-primary to-[#a8683a] text-primary-foreground shadow-lg ring-8 ring-background">
         <ScanLine aria-hidden="true" className="size-6" />
       </Link>
       <Link to="/cart" className={item} aria-label={`Carrinho, ${count} ${count === 1 ? 'item' : 'itens'}`}>

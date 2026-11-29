@@ -47,7 +47,12 @@ test.describe('Catálogo', () => {
     // Ordenação.
     await sortBy(page, 'Maior preço')
     await expect(page).toHaveURL(/sort=price-desc/)
-    await expect.poll(async () => prices(page)).toEqual([...(await prices(page))].sort((a, b) => b - a))
+    await expect
+      .poll(async () => {
+        const current = await prices(page)
+        return current.join('|') === [...current].sort((a, b) => b - a).join('|')
+      })
+      .toBe(true)
     expect((await prices(page)).length).toBe(4)
 
     // Filtros combináveis: coleção + rede.
@@ -125,8 +130,13 @@ test.describe('Catálogo', () => {
     await sortBy(page, 'Nome (Z–A)')
     await expect(page).toHaveURL(/sort=name-desc/)
     const titles = () => page.getByTestId('catalog-grid').getByRole('heading', { level: 3 }).allTextContents()
-    await expect.poll(async () => titles()).toEqual([...(await titles())].sort((a, b) => b.localeCompare(a, 'pt-BR')))
-    expect((await titles()).length).toBeGreaterThan(1)
+    // Espera a lista chegar já ordenada de Z a A (a comparação é refeita a cada tentativa).
+    await expect
+      .poll(async () => {
+        const current = await titles()
+        return current.length > 1 && current.join('|') === [...current].sort((a, b) => b.localeCompare(a, 'pt-BR')).join('|')
+      })
+      .toBe(true)
   })
 
   test('abas do catálogo filtram lançamentos e tendências', async ({ page }) => {
@@ -203,6 +213,52 @@ test.describe('Catálogo', () => {
       await page.getByRole('button', { name: 'Tentar novamente' }).click()
       await expect(page.getByTestId('catalog-grid').getByTestId('nft-card')).toHaveCount(9)
     })
+  })
+
+  test('hero: os três pontos trocam a arte em destaque', async ({ page }) => {
+    await page.goto('/')
+    const image = page.getByTestId('hero-image')
+    await expect(image).toHaveAttribute('alt', /Emerald Ape/)
+    const dots = page.getByRole('group', { name: 'Artes em destaque' })
+    await expect(dots.getByRole('button')).toHaveCount(3)
+    await expect(dots.getByRole('button', { name: 'Mostrar destaque 1 de 3' })).toHaveAttribute('aria-current', 'true')
+
+    await dots.getByRole('button', { name: 'Mostrar destaque 2 de 3' }).click()
+    await expect(image).toHaveAttribute('alt', /Sage Nomad/)
+    await expect(image).toHaveAttribute('src', /sage-0/)
+    await dots.getByRole('button', { name: 'Mostrar destaque 3 de 3' }).click()
+    await expect(image).toHaveAttribute('alt', /Neon Vessel/)
+    await expect(dots.getByRole('button', { name: 'Mostrar destaque 3 de 3' })).toHaveAttribute('aria-current', 'true')
+  })
+
+  test('menu: "Mercado" rola até o catálogo sem mudar a URL e o indicador acompanha a rolagem', async ({ page }) => {
+    test.skip(isMobile(page), 'O menu do cabeçalho existe apenas no desktop.')
+    await page.goto('/?collection=fotografia')
+    await expect(page.getByTestId('result-count')).toHaveText('4 NFTs encontrados')
+    const nav = page.getByRole('navigation', { name: 'Principal' })
+    const home = nav.getByRole('link', { name: 'Início' })
+    const market = nav.getByRole('link', { name: 'Mercado' })
+    await page.evaluate(() => window.scrollTo(0, 0))
+    await expect(home).toHaveAttribute('aria-current', 'page')
+    await expect(market).not.toHaveAttribute('aria-current', 'page')
+
+    // Rola sem "#catalogo" na URL e sem perder o filtro ativo.
+    await market.click()
+    await expect(page.getByTestId('catalog-grid')).toBeInViewport()
+    await expect(page).toHaveURL(/\/\?collection=fotografia$/)
+    await expect(market).toHaveAttribute('aria-current', 'page')
+    await expect(home).not.toHaveAttribute('aria-current', 'page')
+
+    // Voltando ao topo, o indicador volta para "Início".
+    await page.evaluate(() => window.scrollTo(0, 0))
+    await expect(home).toHaveAttribute('aria-current', 'page')
+
+    // Vindo de outra página, "Mercado" leva à Início já no catálogo.
+    await page.goto('/nft/ape-03')
+    await expect(market).toHaveAttribute('aria-current', 'page')
+    await market.click()
+    await expect(page).toHaveURL(/\/$/)
+    await expect(page.getByTestId('catalog-grid')).toBeInViewport()
   })
 
   test('rodapé: itens com tela levam a ela; itens fora do escopo não são links', async ({ page }) => {

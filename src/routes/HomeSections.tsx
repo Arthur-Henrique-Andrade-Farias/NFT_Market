@@ -10,6 +10,7 @@ import { Input } from '@/components/ui/input'
 import { Skeleton } from '@/components/ui/skeleton'
 import { CATALOG_TAB_LABEL, catalogTabSchema, SORT_LABEL, sortSchema, type NftSort } from '@/contracts'
 import { useNftList } from '@/features/catalog'
+import { onCatalogScrollRequest, scrollToCatalog } from '@/lib/catalog-scroll'
 import { useIsMobile, useMediaQuery } from '@/lib/use-is-mobile'
 import { cn } from '@/lib/utils'
 import { hasActiveFilters, searchToQuery, type HomeSearch } from './home-search'
@@ -114,6 +115,8 @@ function Catalog() {
   const isDesktop = useMediaQuery('(min-width: 1024px)')
   const topRef = useRef<HTMLDivElement>(null)
   const isMobile = useIsMobile()
+  // "Mercado", "Explorar" e afins rolam até aqui sem mexer na URL.
+  useEffect(() => onCatalogScrollRequest(scrollToCatalog), [])
   // Frame mobile: busca + botão de filtros no topo da tela, acima do hero.
   const [searchSlot, setSearchSlot] = useState<HTMLElement | null>(null)
   useEffect(() => setSearchSlot(isMobile ? document.getElementById('mobile-search-slot') : null), [isMobile])

@@ -1,5 +1,6 @@
 import { Link } from '@tanstack/react-router'
 import { BellRing, Brush, ShieldCheck } from 'lucide-react'
+import { requestCatalogScroll } from '@/lib/catalog-scroll'
 import { useConnectionStatus } from '@/realtime/socket'
 
 const FEATURES = [
@@ -53,7 +54,7 @@ const footerLink = 'underline-offset-4 hover:text-highlight hover:underline'
 function FooterEntry({ item }: { item: FooterItem }) {
   if (item.collection) {
     return (
-      <Link to="/" search={{ collection: item.collection }} hash="catalogo" className={footerLink}>
+      <Link to="/" search={{ collection: item.collection }} onClick={requestCatalogScroll} className={footerLink}>
         {item.label}
       </Link>
     )

@@ -256,6 +256,9 @@ Antes de fechar a interface, analisei o arquivo do Figma junto com os comentári
 | Fundo escurecido a 60% atrás de diálogos e painéis | O modal de login aparece sobre a página sem escurecê-la | O escurecimento dá foco ao formulário e separa o que é interativo do que está bloqueado |
 | Grade nivelada no mobile | Cards da segunda coluna deslocados para baixo | O desalinhamento dificulta comparar itens lado a lado e parecia um erro, não uma intenção |
 | Títulos do cartão "NFT em destaque" alinhados | "Oferta limitada" deslocado em relação ao título | Dois textos do mesmo bloco com alinhamentos diferentes parecem defeito |
+| Os três pontos do hero trocam a arte em destaque | Três pontos de carrossel, mas uma única imagem | Um indicador de carrossel que não faz nada frustra quem clica; liguei cada ponto a uma das artes da coleção, sem troca automática (movimento sozinho atrapalha a leitura) |
+| O sublinhado do menu acompanha a rolagem na Início | "Início" e "Mercado" são itens fixos | Na Início, o catálogo é o "Mercado"; ao rolar até ele o indicador passa para "Mercado", mostrando onde a pessoa está |
+| "Mercado" e "Explorar" rolam a página sem alterar a URL | Não definido | Um "#catalogo" na URL não acrescenta nada e competia com os filtros, que já ficam na URL; a rolagem é suave e respeita a preferência por movimento reduzido |
 | Nome e preço em todos os cards | Um card do catálogo aparece sem nome nem preço | O catálogo é gerado dos dados; todo NFT precisa mostrar as mesmas informações |
 | Mesmo ID de token em todas as telas | O mesmo item aparece com IDs diferentes no carrinho e no pagamento | O ID é um dado do NFT; ele não pode mudar de uma tela para outra |
 | Botão de diminuir desabilitado na quantidade mínima | Sempre ativo | Evita uma ação que não faz nada e informa o limite a quem usa leitor de tela |

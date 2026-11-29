@@ -105,8 +105,9 @@ test.describe('Navegação mobile (frames do Figma)', () => {
     await bar.getByRole('link', { name: 'Minha conta: Ana Souza' }).click()
     await expect(page.getByRole('heading', { name: 'Perfil do colecionador' })).toBeVisible()
     await bar.getByRole('link', { name: 'Explorar o mercado' }).click()
-    await expect(page).toHaveURL(/#catalogo$/)
-    await expect(page.getByTestId('catalog-grid')).toBeVisible()
+    // Rola até o catálogo sem mexer na URL.
+    await expect(page).toHaveURL(/\/$/)
+    await expect(page.getByTestId('catalog-grid')).toBeInViewport()
   })
 
   test('não cobre o conteúdo: o fim da página fica acima da barra', async ({ page }) => {
