@@ -148,7 +148,7 @@ export function FiltersSheet({ open, onOpenChange, ...filters }: FiltersProps & 
         side="left"
         className="w-80 overflow-y-auto"
         onCloseAutoFocus={(event) => {
-          // Sem <SheetTrigger>, devolvemos o foco ao botão que abriu o painel.
+          // Sem <SheetTrigger>, devolvo o foco ao botão que abriu o painel.
           event.preventDefault()
           document.getElementById('filters-trigger')?.focus()
         }}

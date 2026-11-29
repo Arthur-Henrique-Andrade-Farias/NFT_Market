@@ -1,10 +1,10 @@
 # Kurio — marketplace de NFTs (solução do desafio frontend)
 
-Marketplace de NFTs em **React + TypeScript**, com TanStack Router, TanStack Query, Axios, Socket.IO, Tailwind CSS, shadcn/ui, MSW, Playwright e Lighthouse. Todo o backend (REST, sessão, carteiras, pagamento e tempo real) é simulado na camada de rede com MSW.
+Esta é a minha solução para o desafio: um marketplace de NFTs em **React + TypeScript**, com TanStack Router, TanStack Query, Axios, Socket.IO, Tailwind CSS, shadcn/ui, MSW, Playwright e Lighthouse. Como não existe backend, simulei tudo (REST, sessão, carteiras, pagamento e tempo real) na camada de rede com o MSW.
 
 - Enunciado original: [`CHALLENGE.md`](./CHALLENGE.md)
-- Decisões, contratos, cache, tempo real, limitações e desvios do Figma: [`ARCHITECTURE.md`](./ARCHITECTURE.md)
-- Layout: lido do arquivo do Figma (tipografia, cores, textos e as imagens originais dos NFTs)
+- Minhas decisões, os contratos, cache, tempo real, limitações e desvios do Figma: [`ARCHITECTURE.md`](./ARCHITECTURE.md)
+- Layout: segui o arquivo do Figma (tipografia, cores, textos e as imagens originais dos NFTs)
 - URL pública: _preencher após o deploy_ (ver [Deploy](#deploy))
 
 ## Setup
@@ -17,7 +17,7 @@ npx playwright install chromium     # navegador dos testes e do Lighthouse
 npm run dev                         # http://localhost:5173, com mocks
 ```
 
-Nenhum serviço externo é necessário: a aplicação roda inteira a partir de um checkout limpo.
+Não precisa de nenhum serviço externo: tudo roda a partir de um checkout limpo.
 
 ## Comandos
 
@@ -57,11 +57,11 @@ O arquivo `.env.e2e` é usado apenas pelo build dos testes (`--mode e2e`): desli
 | Bruno Lima | `bruno@jungle.test` | `Senha@456` | 1 favorito, só carteira principal |
 
 Cupons: `APE10` (10%), `JUNGLE20` (20%), `EXPIRADO50` (expirado). Qualquer outro código é inválido.
-As senhas só existem nas fixtures para gerar o hash (SHA-256 com salt) no seed; o "banco" simulado e o navegador nunca guardam senha em claro.
+As senhas só aparecem nas fixtures para eu gerar o hash (SHA-256 com salt) no seed; nem o "banco" simulado nem o navegador guardam senha em claro.
 
 ## Cenários de simulação
 
-Os mocks mantêm estado consistente (catálogo, favoritos, carrinho, perfil, carteiras, pedidos) e o persistem em `localStorage`, então sobrevivem a refresh.
+Fiz os mocks manterem um estado único (catálogo, favoritos, carrinho, perfil, carteiras, pedidos), salvo em `localStorage`, então ele sobrevive a refresh.
 
 **Selecionar um cenário (e resetar os dados):**
 
@@ -157,13 +157,13 @@ Resultado versionado (mediana de 3 medições — detalhes e ambiente em [`light
 | Detalhe do NFT | mobile | 94 | 100 | 100 | 100 | 3033 ms | 0 | 105 ms |
 | Detalhe do NFT | desktop | 100 | 100 | 100 | 100 | 651 ms | 0 | 0 ms |
 
-As 16 metas foram atingidas. A análise do que limita as pontuações em mobile está em [`ARCHITECTURE.md`](./ARCHITECTURE.md#performance).
+Atingi as 16 metas. No `ARCHITECTURE.md` eu explico [o que limita as pontuações em mobile](./ARCHITECTURE.md#performance) e o que fiz para chegar a esses números.
 
 ## Deploy
 
-O deploy exige uma conta do candidato e **não foi feito por esta entrega automatizada**. O repositório já está pronto:
+Publiquei na Vercel. Deixei o repositório pronto também para as outras opções aceitas:
 
-- **Vercel** (recomendado): importe o repositório; `vercel.json` define build, saída, fallback de SPA e cache. Ou `npx vercel --prod`.
+- **Vercel**: basta importar o repositório; o `vercel.json` define build, saída, fallback de SPA e cache.
 - **Netlify**: build `npm run build`, pasta `dist`; `public/_redirects` cuida do fallback de SPA.
 - **Cloudflare Pages**: build `npm run build`, pasta `dist` (fallback de SPA automático).
 

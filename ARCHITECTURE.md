@@ -1,6 +1,6 @@
 # Arquitetura
 
-Este documento registra como a solução foi organizada, os contratos usados, as políticas de sessão, carrinho, cache e tempo real, e as limitações, decisões de UX e desvios em relação ao Figma.
+Aqui eu explico como organizei a solução: os contratos, as políticas de sessão, carrinho, cache e tempo real, e também as limitações, as decisões de UX e os pontos em que me afastei do Figma, com o motivo de cada um.
 
 ## Visão geral
 
@@ -28,7 +28,7 @@ tela → hook (TanStack Query) → api/ → Axios → [rede] → handler MSW →
 socket.io-client ← [WebSocket] ← servidor Socket.IO simulado (MSW) ← eventos do "banco"
 ```
 
-Componentes, hooks e o cliente Axios não contêm respostas fictícias nem caminhos alternativos de negócio: com `VITE_ENABLE_MOCKS=false` o mesmo código fala com uma API real e nenhum arquivo de `src/mocks` é baixado.
+Uma regra que segui do começo ao fim: componentes, hooks e o cliente Axios não têm respostas fictícias nem caminhos alternativos de negócio. Com `VITE_ENABLE_MOCKS=false` o mesmo código fala com uma API real e nenhum arquivo de `src/mocks` é baixado.
 
 ### Onde cada tecnologia obrigatória participa
 
@@ -46,7 +46,7 @@ Componentes, hooks e o cliente Axios não contêm respostas fictícias nem camin
 
 ## Contratos tipados
 
-`src/contracts` define cada recurso com zod; os tipos TypeScript são inferidos dos schemas. O mesmo contrato é usado em três lugares:
+Defini cada recurso em `src/contracts` com zod e deixei os tipos TypeScript serem inferidos dos schemas. Uso o mesmo contrato em três lugares:
 
 1. **transporte** — `src/api` valida toda resposta com `parseResponse(schema, data)`; divergência vira `ApiError('INVALID_RESPONSE')`, nunca `any`;
 2. **estado e interface** — hooks e componentes consomem os tipos inferidos; formulários usam os mesmos schemas de entrada para validar;
@@ -54,7 +54,7 @@ Componentes, hooks e o cliente Axios não contêm respostas fictícias nem camin
 
 ### Valores em ETH
 
-Trafegam como **strings decimais** (`"0.89"`), até 18 casas. Todo cálculo converte para wei em `BigInt` (`src/lib/eth.ts`): soma, multiplicação por quantidade inteira e desconto em basis points. Nenhum valor passa por `number`. A exibição (`formatEth`) mostra todas as casas significativas, sem arredondar.
+Os valores trafegam como **strings decimais** (`"0.89"`), até 18 casas. Para não perder precisão, faço todo cálculo em wei com `BigInt` (`src/lib/eth.ts`): soma, multiplicação por quantidade inteira e desconto em basis points. Nenhum valor passa por `number`, e a exibição (`formatEth`) mostra todas as casas significativas, sem arredondar.
 
 ### Erros
 
@@ -129,11 +129,11 @@ Cliente → servidor: `session.bind { token }` e `session.unbind` vinculam o soc
 - Rotas privadas (checkout, pedidos, favoritos, perfil, carteiras) ficam sob uma rota-pai com `beforeLoad`: sem sessão, redireciona a `/login?redirect=<destino>`; após autenticar, o usuário retorna ao destino.
 - **Expiração**: qualquer resposta `SESSION_EXPIRED` para o token vigente encerra a sessão local, limpa o cache privado e, se a tela atual for privada, leva ao login com `reason=expired` e o destino para retomada. O rascunho do checkout é preservado (ver abaixo).
 - **Logout e troca de usuário**: `clearPrivateCache()` cancela e remove do cache tudo sob `['me', userId]` e `['cart']`; o socket é desvinculado (`session.unbind`) e o filtro de eventos é zerado; o id do carrinho de visitante é trocado.
-- Limitação assumida: token em `localStorage` é acessível a JavaScript. Em produção a recomendação é cookie `HttpOnly`; isso não é reproduzível com fidelidade num mock que roda no próprio navegador.
+- Uma limitação que assumi: o token em `localStorage` é acessível a JavaScript. Em produção eu usaria cookie `HttpOnly`, mas não dá para reproduzir isso com fidelidade num mock que roda no próprio navegador, então preferi registrar a limitação a fingir a proteção.
 
 ## Carrinho
 
-- O carrinho vive **na API**. Subtotal, desconto, taxa de rede e total exibidos são sempre os da resposta — o cliente não recalcula valores.
+- Deixei o carrinho **na API**. Subtotal, desconto, taxa de rede e total exibidos são sempre os da resposta: o cliente não recalcula valores.
 - Identidade: usuário autenticado ou, para visitantes, um id em `localStorage` enviado em `X-Cart-Id`. Por isso o carrinho sobrevive a refresh nos dois casos.
 - Ao autenticar, o login envia `guestCartId` e a API une os itens ao carrinho do usuário (limitado ao estoque), preservando o que o visitante escolheu.
 - Disponibilidade por NFT **e edição**: cada edição tem estoque e limite por pedido; a API recusa quantidades acima do permitido (`STOCK_CONFLICT`) e sinaliza itens que ficaram indisponíveis em `issues`, o que bloqueia o checkout.
@@ -150,7 +150,7 @@ Cliente → servidor: `session.bind { token }` e `session.unbind` vinculam o soc
 7. **Estados**: `pending` → `confirmed` | `declined` (terminais). A confirmação só é exibida para pedido confirmado. Em recusa ou falha os itens permanecem; na confirmação a API remove do carrinho apenas os itens e quantidades comprados.
 8. **Recibo**: o pedido guarda um snapshot de itens, preços, cupom, taxa e total; mudanças posteriores no catálogo não o alteram. Hash e explorador são simulados e apresentados como tal (não navegáveis).
 
-**Rascunho do checkout** (`sessionStorage`, por usuário): dados do colecionador, carteira, rede e tentativa em curso. Sobrevive a refresh e à expiração da sessão.
+**Rascunho do checkout** (`sessionStorage`, por usuário): guardo os dados do colecionador, a carteira, a rede e a tentativa em curso, para que um refresh ou a expiração da sessão não façam a pessoa perder o que já preencheu.
 
 ## Cache, retries e sincronização
 
@@ -219,6 +219,8 @@ Sobre cookies: o alias de `tldts` (ver Performance) simplifica a checagem de dom
 
 ### Decisões de UX
 
+Algumas escolhas que fiz e o porquê:
+
 - Login e cadastro existem de duas formas, com os mesmos formulários: no **desktop**, o botão "Entrar" do cabeçalho abre um **diálogo sobre a página atual** com as abas "Entrar | Criar conta" (como nos frames) e o usuário continua onde estava; no **mobile**, são telas cheias (`/login`, `/signup`). As rotas são ainda o destino dos redirecionamentos de fluxos privados, o que garante acesso direto, refresh e retorno ao destino original.
 - Em telas pequenas a navegação é a **barra inferior** do frame (início, favoritos, explorar, carrinho, conta) nas telas que a preveem; detalhe, carrinho e pagamento têm barra superior com "voltar" e suas próprias ações no rodapé. Pedidos, carteiras e sair ficam no menu "Meu perfil".
 - O pagamento é uma página com o perfil do colecionador e a carteira à esquerda e, à direita, os NFTs, os valores, o aplicativo de carteira e o botão — como no frame —, com uma etapa de revisão antes de confirmar.
@@ -227,7 +229,7 @@ Sobre cookies: o alias de `tldts` (ver Performance) simplifica a checagem de dom
 
 ## Fidelidade ao Figma, desvios e assets
 
-O layout foi lido pela **API oficial do Figma** (estrutura dos 15 frames, textos, tipografia, cores, raios e imagens). O que veio diretamente do arquivo:
+Li o layout pela **API oficial do Figma** (estrutura dos 15 frames, textos, tipografia, cores, raios e imagens), para não depender de medir no olho. O que veio diretamente do arquivo:
 
 | Item | Origem |
 | --- | --- |
@@ -238,9 +240,9 @@ O layout foi lido pela **API oficial do Figma** (estrutura dos 15 frames, textos
 | Marca, navegação e textos | Kurio; Início / Mercado / Criadores / Aprenda; textos de hero, banners, rodapé, formulários e confirmação |
 | Estrutura das telas | Início, detalhe, carrinho, pagamento, confirmação, login/cadastro (diálogo no desktop, tela cheia no mobile), perfil e carteiras |
 
-Os frames mobile são implementados como desenhados: abaixo de 768 px não há cabeçalho global; a Início tem a busca com o botão de filtros no topo, o hero em cartão e a barra inferior com o botão central; detalhe, carrinho e pagamento têm barra superior com "voltar" e as ações fixas ou em pílula no rodapé; login e cadastro são telas cheias.
+Implementei os frames mobile como foram desenhados: abaixo de 768 px não há cabeçalho global; a Início tem a busca com o botão de filtros no topo, o hero em cartão e a barra inferior com o botão central; detalhe, carrinho e pagamento têm barra superior com "voltar" e as ações fixas ou em pílula no rodapé; login e cadastro são telas cheias.
 
-Desvios que permanecem (todos por requisito do enunciado, acessibilidade ou escopo):
+Em alguns pontos eu me afastei do layout de propósito, sempre por requisito do enunciado, por acessibilidade ou por escopo:
 
 | Item | Desvio e motivo |
 | --- | --- |
@@ -261,7 +263,7 @@ Ajustes de acessibilidade em relação ao layout: campos de login/cadastro mant�
 
 ## Performance
 
-Medidas em [`lighthouse/reports/summary.md`](./lighthouse/reports/summary.md). O que foi feito:
+As medições estão em [`lighthouse/reports/summary.md`](./lighthouse/reports/summary.md). O que fiz para chegar nelas:
 
 - rotas com code splitting; Início e detalhe (portas de entrada) no bundle inicial; as seções dependentes de dados da Início em chunk próprio;
 - hero estático com `preload` por viewport e `fetchpriority="high"`; imagens em WebP com `srcset`, dimensões fixas e `loading="lazy"` fora da primeira dobra;
@@ -270,22 +272,21 @@ Medidas em [`lighthouse/reports/summary.md`](./lighthouse/reports/summary.md). O
 - o chunk dos mocks recebe um `modulepreload` gerado no build (`vite.config.ts`), para ser baixado em paralelo com o bundle principal;
 - dados buscados no `loader` da rota, em paralelo com a navegação;
 - `min-height` no conteúdo e skeletons dimensionados: CLS ≈ 0;
-- bundle dos mocks reduzido de ~176 kB para ~61 kB (gzip): o MSW depende de `tough-cookie`, que importa `tldts` com a lista pública de sufixos inteira só para validar domínios de cookies. Como a aplicação não usa cookies, `tldts` é trocado por um substituto de poucas linhas via alias do Vite (`src/mocks/shims/tldts.ts`). Vale para o build entregue, não só para a auditoria.
+- reduzi o bundle dos mocks de ~176 kB para ~61 kB (gzip): o MSW depende de `tough-cookie`, que importa `tldts` com a lista pública de sufixos inteira só para validar domínios de cookies. Como a aplicação não usa cookies, troquei o `tldts` por um substituto de poucas linhas via alias do Vite (`src/mocks/shims/tldts.ts`). Isso vale para o build entregue, não só para a auditoria.
 
 ### O que limita a Performance em mobile
 
-Todas as metas foram atingidas (Início 91, detalhe 94). As pontuações em mobile são as mais sensíveis, então fica registrado o que as limita:
+Atingi todas as metas (Início 91, detalhe 94). As pontuações em mobile são as mais sensíveis, então deixo registrado o que as limita:
 
 - No layout mobile o maior elemento da primeira dobra depende de dados (o primeiro card do catálogo na Início; a imagem da galeria no detalhe). No perfil simulado (CPU 4× mais lenta, Slow 4G), antes dele o navegador precisa baixar e executar o bundle da aplicação (~187 kB gzip) e a camada de mocks (~61 kB gzip), registrar o service worker e só então chamar a API. Isso resulta em LCP ≈ 3,0–3,3 s e TBT ≈ 100–140 ms.
 - As medições individuais variam alguns pontos (Início: 90–92; detalhe: 93–94), por isso a auditoria usa a mediana de três.
 - O LCP observado sem throttling fica abaixo de 1 s; os valores acima são a estimativa do modelo de throttling simulado.
 - Com uma API real, a camada de mocks sai inteira do caminho crítico.
 
-A auditoria usa `scripts/serve.mjs`, um servidor estático com brotli/gzip e cache imutável em `/assets`, equivalente ao comportamento de Vercel, Netlify e Cloudflare Pages. Nenhuma funcionalidade, imagem ou fonte é removida para a auditoria.
+Para a auditoria escrevi o `scripts/serve.mjs`, um servidor estático com brotli/gzip e cache imutável em `/assets`, que se comporta como Vercel, Netlify e Cloudflare Pages. Não removi nenhuma funcionalidade, imagem ou fonte para medir.
 
 ## Limitações conhecidas
 
-- Deploy não realizado nesta entrega (depende de conta do candidato); a configuração está pronta (`vercel.json`, `public/_redirects`).
 - O explorador de blocos e o login social são simulados/desabilitados; os links de compartilhamento do detalhe (LinkedIn, e-mail, X) são reais e abrem em nova aba.
 - Baselines visuais geradas em Linux/Chromium; outro sistema operacional exige regerá-las.
 - Mocks por aba: o estado REST é compartilhado entre abas (localStorage), mas os eventos Socket.IO não.

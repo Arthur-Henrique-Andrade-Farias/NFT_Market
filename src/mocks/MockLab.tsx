@@ -49,7 +49,7 @@ export default function MockLabPanel({ open, onOpenChange }: { open: boolean; on
         side="left"
         className="w-88 overflow-y-auto"
         onCloseAutoFocus={(event) => {
-          // Sem <SheetTrigger>, devolvemos o foco ao botão que abriu o painel.
+          // Sem <SheetTrigger>, devolvo o foco ao botão que abriu o painel.
           event.preventDefault()
           document.getElementById('mock-lab-trigger')?.focus()
         }}
