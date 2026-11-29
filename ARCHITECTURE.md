@@ -310,7 +310,7 @@ As medições estão em [`lighthouse/reports/summary.md`](./lighthouse/reports/s
 
 ### O que limita a Performance em mobile
 
-Atingi todas as metas (Início 91, detalhe 93). As pontuações em mobile são as mais sensíveis, então deixo registrado o que as limita:
+Atingi todas as metas (Início 92, detalhe 94). As pontuações em mobile são as mais sensíveis, então deixo registrado o que as limita:
 
 - No layout mobile o maior elemento da primeira dobra depende de dados (o primeiro card do catálogo na Início; a imagem da galeria no detalhe). No perfil simulado (CPU 4× mais lenta, Slow 4G), antes dele o navegador precisa baixar e executar o bundle da aplicação (~187 kB gzip) e a camada de mocks (~61 kB gzip), registrar o service worker e só então chamar a API. Isso resulta em LCP ≈ 3,0–3,3 s e TBT ≈ 100–140 ms.
 - As medições individuais variam alguns pontos (Início: 90–92; detalhe: 92–94), por isso a auditoria usa a mediana de três.
