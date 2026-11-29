@@ -13,7 +13,7 @@ test.describe('Tempo real: duplicatas, eventos antigos e reconexão', () => {
     await expectRealtimeConnected(page)
 
     await patchEdition(page, 'ape-03', 'standard', { priceEth: '1' })
-    const priceToasts = toasts(page).filter({ hasText: 'O preço de Macaco Cool #03' })
+    const priceToasts = toasts(page).filter({ hasText: 'O preço de Neon Vessel #003' })
     await expect(priceToasts).toHaveCount(1)
     await expect(page.getByTestId('cart-unit-price')).toHaveText('1,00 ETH')
 
@@ -62,7 +62,7 @@ test.describe('Tempo real: duplicatas, eventos antigos e reconexão', () => {
       // Volta a conexão: o cliente reconcilia o pedido ativo com a API REST.
       await patchScenario(page, { socketOffline: false })
       await expectRealtimeConnected(page)
-      await expect(page.getByTestId('order-title')).toHaveText('Compra confirmada!')
+      await expect(page.getByTestId('order-title')).toHaveText('Seus NFTs agora estão na sua carteira')
       expect(await orderCount(page)).toBe(1)
     })
 
@@ -87,7 +87,7 @@ test.describe('Tempo real: duplicatas, eventos antigos e reconexão', () => {
 
       await expectRealtimeConnected(page)
       await mock(page, 'POST', '/orders/JG-1001/settle', { outcome: 'confirm' })
-      await expect(page.getByTestId('order-title')).toHaveText('Compra confirmada!')
+      await expect(page.getByTestId('order-title')).toHaveText('Seus NFTs agora estão na sua carteira')
       await expect(toasts(page).filter({ hasText: 'Pedido JG-1001 confirmado.' })).toHaveCount(1)
 
       // Terminal: liquidar de novo ou receber um evento "recusado" não muda nada.
@@ -96,7 +96,7 @@ test.describe('Tempo real: duplicatas, eventos antigos e reconexão', () => {
       await mock(page, 'POST', '/events/emit', { ...confirmed, id: 'evt-regressao', version: confirmed.version + 1, data: { ...confirmed.data, status: 'declined' } })
       await mock(page, 'POST', '/orders/JG-1001/settle', { outcome: 'decline' })
       await page.waitForTimeout(500)
-      await expect(page.getByTestId('order-title')).toHaveText('Compra confirmada!')
+      await expect(page.getByTestId('order-title')).toHaveText('Seus NFTs agora estão na sua carteira')
       await expect(toasts(page).filter({ hasText: 'Pedido JG-1001 recusado.' })).toHaveCount(0)
       await expect(toasts(page).filter({ hasText: 'Pedido JG-1001 confirmado.' })).toHaveCount(1)
       expect(await orderCount(page)).toBe(1)

@@ -1,18 +1,28 @@
-import type { Collector, Edition, NetworkId, Rarity, WalletInput } from '@/contracts'
-import traits from './nft-traits.json'
+import type { Collector, Edition, ListingNetwork, NetworkId, Rarity, WalletInput } from '@/contracts'
 
 /** Registro de NFT como guardado no "banco" dos mocks. */
 export interface NftRecord {
   id: string
   name: string
+  tokenId: string
   collection: { id: string; name: string }
+  network: ListingNetwork
   rarity: Rarity
+  summary: string
   description: string
   creator: string
+  series: string
+  royaltyPercent: number
+  contractAddress: string
+  rating: { average: number; count: number }
+  /** Prefixo dos arquivos de arte em /public/nfts (ex.: "/nfts/emerald"). */
   art: string
-  attributes: { trait: string; value: string }[]
+  attributes: string[]
   editions: Edition[]
+  /** Preço anterior da edição mais barata, quando em oferta. */
+  compareAtPriceEth: string | null
   featured: boolean
+  trending: boolean
   createdAt: string
   version: number
 }
@@ -20,9 +30,8 @@ export interface NftRecord {
 export interface UserRecord {
   id: string
   name: string
+  username: string
   email: string
-  bio: string
-  country: string
   avatarUrl: string | null
   createdAt: string
   passwordSalt: string
@@ -36,23 +45,31 @@ export interface WalletRecord extends WalletInput {
   updatedAt: string
 }
 
+/** "Coleções" do catálogo, na ordem do layout. */
 export const COLLECTIONS = [
-  { id: 'jungle-kings', name: 'Jungle Kings' },
-  { id: 'neon-primates', name: 'Neon Primates' },
-  { id: 'vintage-apes', name: 'Vintage Apes' },
-  { id: 'street-monkeys', name: 'Street Monkeys' },
+  { id: 'arte-digital', name: 'Arte digital' },
+  { id: 'fotografia', name: 'Fotografia' },
+  { id: 'musica', name: 'Música' },
+  { id: 'arte-3d', name: 'Arte 3D' },
+  { id: 'colecionaveis', name: 'Colecionáveis' },
+  { id: 'generativa', name: 'Generativa' },
+  { id: 'jogos', name: 'Jogos' },
+  { id: 'assinaturas', name: 'Assinaturas' },
+  { id: 'utilidade', name: 'Utilidade' },
 ] as const
 
-const NAME_BY_ACCESSORY: Record<string, string> = {
-  Coroa: 'Rei da Selva',
-  'Fones de ouvido': 'DJ Primata',
-  'Óculos escuros': 'Macaco Cool',
-  'Chapéu bucket': 'Explorador',
-  Gorro: 'Skatista',
-  Nenhum: 'Clássico',
-}
+/** As quatro artes do Figma e os nomes usados com cada uma. */
+const CHARACTERS = [
+  { art: '/nfts/emerald', names: ['Emerald Ape', 'Jade Regent', 'Varsity Ape'], traits: ['Óculos', 'Esmeralda'] },
+  { art: '/nfts/sage', names: ['Sage Nomad', 'Violet Nomad', 'Cosmic Bloom'], traits: ['Chapéu', 'Moletom'] },
+  { art: '/nfts/baron', names: ['Neon Vessel', 'Ivory Baron', 'Midnight Baron'], traits: ['Brinco', 'Gola alta'] },
+  { art: '/nfts/golden', names: ['Golden Beat', 'Golden Signal', 'Amber Echo'], traits: ['Fones', 'Jaqueta'] },
+] as const
 
-const CREATORS = ['Estúdio Cipó', 'Ateliê Banana', 'Coletivo Copa', 'Lab Primata']
+const NETWORKS: ListingNetwork[] = ['ethereum', 'polygon', 'solana']
+const NETWORK_NAME: Record<ListingNetwork, string> = { ethereum: 'Ethereum', polygon: 'Polygon', solana: 'Solana' }
+const CREATORS = ['Nova Sato', 'Lia Okoro', 'Téo Marin', 'Ravi Costa']
+const RARITY_TRAIT: Record<Rarity, string> = { common: 'Comum', rare: 'Raro', epic: 'Épico', legendary: 'Lendário' }
 
 /** Preço base em mili-ETH por raridade — sempre inteiros, convertidos para string decimal. */
 const BASE_PRICE_MILLI: Record<Rarity, number[]> = {
@@ -76,19 +93,28 @@ function rarityFor(position: number): Rarity {
 }
 
 export const BASE_DATE = Date.parse('2026-09-01T12:00:00.000Z')
+export const NFT_COUNT = 36
 
 export function seedNfts(): NftRecord[] {
-  return traits.map((trait, index) => {
+  return Array.from({ length: NFT_COUNT }, (_, index) => {
     const position = index + 1
+    const number = String(position).padStart(3, '0')
+    const character = CHARACTERS[index % CHARACTERS.length] ?? CHARACTERS[0]
+    const baseName = character.names[Math.floor(index / CHARACTERS.length) % character.names.length] ?? character.names[0]
     const rarity = rarityFor(position)
     const prices = BASE_PRICE_MILLI[rarity]
     const baseMilli = prices[index % prices.length] ?? 100
     const collection = COLLECTIONS[index % COLLECTIONS.length] ?? COLLECTIONS[0]
+    // O deslocamento evita que rede e coleção fiquem sempre correlacionadas.
+    const network = NETWORKS[(index + Math.floor(index / COLLECTIONS.length)) % NETWORKS.length] ?? 'ethereum'
+    const creator = CREATORS[index % CREATORS.length] ?? 'Nova Sato'
     const soldOut = position === 7
+
+    // Edições do layout: quanto mais rara a tiragem, maior o preço e menor o estoque.
     const editions: Edition[] = [
       {
         id: 'standard',
-        name: 'Standard',
+        name: 'Aberta',
         priceEth: milliToEth(baseMilli),
         stock: soldOut ? 0 : 6 + (index % 5),
         maxPerOrder: 5,
@@ -96,7 +122,7 @@ export function seedNfts(): NftRecord[] {
       },
       {
         id: 'gold',
-        name: 'Gold',
+        name: '1/50',
         priceEth: milliToEth(Math.round(baseMilli * 2.5)),
         stock: soldOut || position === 12 ? 0 : 3,
         maxPerOrder: 2,
@@ -104,34 +130,35 @@ export function seedNfts(): NftRecord[] {
       },
     ]
     if (rarity === 'epic' || rarity === 'legendary') {
-      editions.push({
-        id: 'holo',
-        name: 'Holográfica',
-        priceEth: milliToEth(baseMilli * 6),
-        stock: 1,
-        maxPerOrder: 1,
-        available: true,
-      })
+      editions.push({ id: 'rare', name: '1/10', priceEth: milliToEth(baseMilli * 6), stock: 1, maxPerOrder: 1, available: true })
     }
-    const baseName = NAME_BY_ACCESSORY[trait.accessory] ?? 'Primata'
+    if (rarity === 'legendary') {
+      editions.push({ id: 'unique', name: '1/1', priceEth: milliToEth(baseMilli * 20), stock: 1, maxPerOrder: 1, available: true })
+    }
+
+    const name = `${baseName} #${number}`
     return {
-      id: `ape-${trait.index}`,
-      name: `${baseName} #${trait.index}`,
+      id: `ape-${String(position).padStart(2, '0')}`,
+      name,
+      tokenId: `#${String(position).padStart(4, '0')}`,
       collection: { ...collection },
+      network,
       rarity,
+      summary: `Um colecionável digital finalizado à mão da coleção Kurio Editions, verificado na ${NETWORK_NAME[network]}, com arte desbloqueável e acesso para colecionadores.`,
       description:
-        `${baseName} de pelagem ${trait.fur.toLowerCase()} vestindo ${trait.outfit.toLowerCase()}, ` +
-        `parte da coleção ${collection.name}. Cada edição é numerada e acompanha certificado de autenticidade simulado.`,
-      creator: CREATORS[index % CREATORS.length] ?? 'Estúdio Cipó',
-      art: `/nfts/ape-${trait.index}`,
-      attributes: [
-        { trait: 'Pelagem', value: trait.fur },
-        { trait: 'Fundo', value: trait.background },
-        { trait: 'Roupa', value: trait.outfit },
-        { trait: 'Acessório', value: trait.accessory },
-      ],
+        `${name} é uma obra digital finalizada à mão da coleção Kurio Editions. Cada atributo fica armazenado nos metadados do token e ` +
+        `verificado na ${NETWORK_NAME[network]}. A obra explora identidade, movimento e luz em um mundo digital sem fronteiras.`,
+      creator,
+      series: 'Kurio Apes',
+      royaltyPercent: 5,
+      contractAddress: `0x7A42${number}19E8`,
+      rating: { average: 4 + ((index * 3) % 10) / 10, count: 7 + ((index * 5) % 23) },
+      art: character.art,
+      attributes: [...character.traits, RARITY_TRAIT[rarity]],
       editions,
+      compareAtPriceEth: position % 5 === 3 ? milliToEth(Math.round(baseMilli * 1.15)) : null,
       featured: position <= 6,
+      trending: position % 3 === 1,
       createdAt: new Date(BASE_DATE - index * 36 * 60 * 60 * 1000).toISOString(),
       version: 1,
     }
@@ -143,23 +170,21 @@ export const SEED_USERS = [
   {
     id: 'user-ana',
     name: 'Ana Souza',
+    username: 'ana.souza',
     email: 'ana@jungle.test',
     password: 'Senha@123',
-    bio: 'Colecionadora de primatas raros desde 2021.',
-    country: 'Brasil',
     favorites: ['ape-02', 'ape-05', 'ape-09'],
     wallets: [
-      { slot: 'primary', label: 'Cofre principal', address: '0xA11ce00000000000000000000000000000000001', network: 'ethereum' },
-      { slot: 'secondary', label: 'Carteira do dia a dia', address: '0xA11ce00000000000000000000000000000000002', network: 'polygon' },
+      { slot: 'primary', label: 'Principal', address: '0xA91F00000000000000000000000000000000E82C', network: 'ethereum' },
+      { slot: 'secondary', label: 'Reserva', address: '0xA11ce00000000000000000000000000000000002', network: 'polygon' },
     ],
   },
   {
     id: 'user-bruno',
     name: 'Bruno Lima',
+    username: 'bruno.lima',
     email: 'bruno@jungle.test',
     password: 'Senha@456',
-    bio: 'Curador e trader.',
-    country: 'Portugal',
     favorites: ['ape-01'],
     wallets: [
       { slot: 'primary', label: 'Ledger', address: '0xB0b0000000000000000000000000000000000001', network: 'arbitrum' },
@@ -168,10 +193,9 @@ export const SEED_USERS = [
 ] as const satisfies readonly {
   id: string
   name: string
+  username: string
   email: string
   password: string
-  bio: string
-  country: string
   favorites: string[]
   wallets: WalletInput[]
 }[]
@@ -189,10 +213,4 @@ export const NETWORK_FEES: Record<NetworkId, string> = {
   base: '0.0006',
 }
 
-export const DEFAULT_COLLECTOR: Collector = {
-  fullName: '',
-  email: '',
-  country: 'Brasil',
-  taxId: '',
-  notes: '',
-}
+export const DEFAULT_COLLECTOR: Collector = { displayName: '', username: '', email: '', referralCode: '', notes: '' }

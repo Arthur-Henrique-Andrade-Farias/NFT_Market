@@ -10,14 +10,36 @@ export const RARITY_LABEL: Record<Rarity, string> = {
   legendary: 'Lendário',
 }
 
+/** Rede em que o NFT foi cunhado (filtro "Rede" do catálogo). */
+export const listingNetworkSchema = z.enum(['ethereum', 'polygon', 'solana'])
+export type ListingNetwork = z.infer<typeof listingNetworkSchema>
+export const LISTING_NETWORK_LABEL: Record<ListingNetwork, string> = {
+  ethereum: 'Ethereum',
+  polygon: 'Polygon',
+  solana: 'Solana',
+}
+
+/** Abas do catálogo. */
+export const catalogTabSchema = z.enum(['all', 'new', 'trending'])
+export type CatalogTab = z.infer<typeof catalogTabSchema>
+export const CATALOG_TAB_LABEL: Record<CatalogTab, string> = {
+  all: 'Todos os NFTs',
+  new: 'Novos lançamentos',
+  trending: 'Em alta',
+}
+
 export const sortSchema = z.enum(['recent', 'price-asc', 'price-desc', 'name'])
 export type NftSort = z.infer<typeof sortSchema>
 export const SORT_LABEL: Record<NftSort, string> = {
-  recent: 'Mais recentes',
+  recent: 'Listados recentemente',
   'price-asc': 'Menor preço',
   'price-desc': 'Maior preço',
   name: 'Nome (A–Z)',
 }
+
+/** Imagem em duas resoluções (o cliente escolhe via `srcset`). */
+export const nftImageSchema = z.object({ small: z.string(), medium: z.string(), large: z.string() })
+export type NftImage = z.infer<typeof nftImageSchema>
 
 export const editionSchema = z.object({
   id: z.string(),
@@ -35,11 +57,16 @@ export type Edition = z.infer<typeof editionSchema>
 export const nftSummarySchema = z.object({
   id: z.string(),
   name: z.string(),
+  /** Identificador do token exibido ao colecionador (ex.: "#0042"). */
+  tokenId: z.string(),
   collection: z.object({ id: z.string(), name: z.string() }),
+  network: listingNetworkSchema,
   rarity: raritySchema,
-  image: z.string(),
+  image: nftImageSchema,
   /** Menor preço entre as edições (referência do catálogo). */
   priceFromEth: ethSchema,
+  /** Preço anterior, quando o NFT está em oferta. */
+  compareAtPriceEth: ethSchema.nullable(),
   available: z.boolean(),
   featured: z.boolean(),
   createdAt: z.string(),
@@ -49,10 +76,15 @@ export const nftSummarySchema = z.object({
 export type NftSummary = z.infer<typeof nftSummarySchema>
 
 export const nftDetailSchema = nftSummarySchema.extend({
+  summary: z.string(),
   description: z.string(),
   creator: z.string(),
-  gallery: z.array(z.object({ src: z.string(), alt: z.string() })),
-  attributes: z.array(z.object({ trait: z.string(), value: z.string() })),
+  series: z.string(),
+  royaltyPercent: z.number().int(),
+  contractAddress: z.string(),
+  rating: z.object({ average: z.number(), count: z.number().int() }),
+  gallery: z.array(z.object({ image: nftImageSchema, alt: z.string() })),
+  attributes: z.array(z.string()),
   editions: z.array(editionSchema),
 })
 export type NftDetail = z.infer<typeof nftDetailSchema>
@@ -60,8 +92,9 @@ export type NftDetail = z.infer<typeof nftDetailSchema>
 /** Parâmetros de listagem — os mesmos nomes vão para a URL e para a API. */
 export const nftListQuerySchema = z.object({
   q: z.string().default(''),
+  tab: catalogTabSchema.default('all'),
   collection: z.array(z.string()).default([]),
-  rarity: z.array(raritySchema).default([]),
+  network: z.array(listingNetworkSchema).default([]),
   minPrice: ethSchema.optional(),
   maxPrice: ethSchema.optional(),
   available: z.boolean().default(false),
@@ -82,7 +115,7 @@ export const nftListResponseSchema = z.object({
   query: nftListQuerySchema,
   facets: z.object({
     collections: z.array(z.object({ id: z.string(), name: z.string(), count: z.number().int() })),
-    rarities: z.array(z.object({ id: raritySchema, count: z.number().int() })),
+    networks: z.array(z.object({ id: listingNetworkSchema, count: z.number().int() })),
     priceRange: z.object({ min: ethSchema, max: ethSchema }),
   }),
 })

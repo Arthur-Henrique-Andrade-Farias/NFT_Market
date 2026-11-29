@@ -1,12 +1,11 @@
 import { z } from 'zod'
-import { passwordSchema } from './auth'
+import { passwordSchema, usernameSchema } from './auth'
 import { networkIdSchema } from './common'
 
 export const profileInputSchema = z.object({
-  name: z.string().trim().min(3, 'Informe seu nome completo'),
+  name: z.string().trim().min(3, 'Informe o nome de exibição'),
+  username: usernameSchema,
   email: z.string().trim().min(1, 'Informe o e-mail').email('E-mail inválido'),
-  country: z.string().trim().min(2, 'Informe o país'),
-  bio: z.string().trim().max(160, 'Máximo de 160 caracteres'),
 })
 export type ProfileInput = z.infer<typeof profileInputSchema>
 
@@ -39,6 +38,15 @@ export type WalletSlot = z.infer<typeof walletSlotSchema>
 export const WALLET_SLOT_LABEL: Record<WalletSlot, string> = {
   primary: 'Principal',
   secondary: 'Secundária',
+}
+
+/** Aplicativo de carteira usado na conexão simulada do checkout. */
+export const walletProviderSchema = z.enum(['walletconnect', 'metamask', 'coinbase'])
+export type WalletProvider = z.infer<typeof walletProviderSchema>
+export const WALLET_PROVIDER_LABEL: Record<WalletProvider, string> = {
+  walletconnect: 'WalletConnect',
+  metamask: 'MetaMask',
+  coinbase: 'Coinbase Wallet',
 }
 
 export const walletInputSchema = z.object({

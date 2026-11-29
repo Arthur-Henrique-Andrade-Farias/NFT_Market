@@ -4,7 +4,8 @@ import { PlugZap, Unplug } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { useAuth } from '@/auth/session-store'
-import { Field, TextField } from '@/components/FormField'
+import { Breadcrumb } from '@/components/Breadcrumb'
+import { Field, inputClass, TextField } from '@/components/FormField'
 import { PricingSummary, PricingSummarySkeleton } from '@/components/PricingSummary'
 import { EmptyState, ErrorState, Notice, RefreshingBadge } from '@/components/states'
 import { Button } from '@/components/ui/button'
@@ -13,7 +14,18 @@ import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Textarea } from '@/components/ui/textarea'
-import { collectorSchema, NETWORKS, networkIdSchema, orderPendingDetailsSchema, WALLET_SLOT_LABEL, type Collector, type NetworkId, type Quote } from '@/contracts'
+import {
+  collectorSchema,
+  NETWORKS,
+  networkIdSchema,
+  orderPendingDetailsSchema,
+  WALLET_PROVIDER_LABEL,
+  walletProviderSchema,
+  type Collector,
+  type NetworkId,
+  type Quote,
+  type WalletProvider,
+} from '@/contracts'
 import { useConnectWallet, useDisconnectWallet, useWallets } from '@/features/account'
 import { useCart } from '@/features/cart'
 import { clearDraft, readDraft, useCreateOrder, useQuote, writeDraft } from '@/features/checkout'
@@ -21,25 +33,31 @@ import { announce } from '@/lib/announcer'
 import { errorMessage, toApiError } from '@/lib/api-error'
 import { formatEth } from '@/lib/eth'
 import { useTitle } from '@/lib/use-title'
+import { cn } from '@/lib/utils'
 
 function QuoteItems({ quote }: { quote: Quote }) {
   return (
-    <ul className="grid gap-2" aria-label="Itens do pedido">
+    <ul className="grid gap-3" aria-label="Itens do pedido">
       {quote.items.map((item) => (
-        <li key={item.id} className="grid grid-cols-[48px_1fr_auto] items-center gap-3 rounded-md bg-background/60 p-2" data-testid="checkout-item">
-          <img src={item.image} alt="" width={600} height={600} className="aspect-square w-full rounded object-cover" />
-          <div className="min-w-0 text-sm">
-            <p className="truncate font-medium">{item.name}</p>
-            <p className="text-xs text-muted-foreground">
-              {item.editionName} · {item.quantity} × {formatEth(item.unitPriceEth)}
+        <li key={item.id} className="grid grid-cols-[70px_1fr_auto_auto] items-center gap-3 bg-card pr-3" data-testid="checkout-item">
+          <img src={item.image.small} alt="" width={480} height={480} className="aspect-square w-full rounded-md object-cover" />
+          <div className="min-w-0">
+            <p className="font-bold">{item.name}</p>
+            <p className="truncate text-sm text-subtle">
+              ID do token: {item.tokenId} · {item.editionName}
             </p>
           </div>
-          <p className="text-sm font-semibold tabular-nums">{formatEth(item.lineTotalEth)}</p>
+          <p className="text-sm text-muted-foreground">
+            (x {item.quantity})<span className="sr-only"> de {formatEth(item.unitPriceEth)}</span>
+          </p>
+          <p className="text-lg font-bold text-highlight tabular-nums">{formatEth(item.lineTotalEth)}</p>
         </li>
       ))}
     </ul>
   )
 }
+
+const shortAddress = (address: string) => `${address.slice(0, 6)}…${address.slice(-4)}`
 
 export function CheckoutPage() {
   useTitle('Pagamento')
@@ -55,6 +73,7 @@ export function CheckoutPage() {
   const [draft] = useState(() => readDraft(userId))
   const [walletId, setWalletId] = useState<string | null>(draft.walletId)
   const [network, setNetwork] = useState<NetworkId | null>(draft.network)
+  const [provider, setProvider] = useState<WalletProvider>(draft.provider ?? 'metamask')
   const [step, setStep] = useState<'form' | 'review'>('form')
   /** Assinatura da cotação que o usuário viu e aceitou na revisão. */
   const [reviewedFingerprint, setReviewedFingerprint] = useState<string | null>(null)
@@ -67,10 +86,10 @@ export function CheckoutPage() {
   const form = useForm({
     resolver: zodResolver(collectorSchema),
     defaultValues: {
-      fullName: draft.collector.fullName ?? user?.name ?? '',
+      displayName: draft.collector.displayName ?? user?.name ?? '',
+      username: draft.collector.username ?? user?.username ?? '',
       email: draft.collector.email ?? user?.email ?? '',
-      country: draft.collector.country ?? user?.country ?? '',
-      taxId: draft.collector.taxId ?? '',
+      referralCode: draft.collector.referralCode ?? '',
       notes: draft.collector.notes ?? '',
     },
   })
@@ -109,6 +128,10 @@ export function CheckoutPage() {
     writeDraft(userId, { walletId: selectedWallet?.id ?? null, network: value })
     connect.reset()
   }
+  const chooseProvider = (value: WalletProvider) => {
+    setProvider(value)
+    writeDraft(userId, { provider: value })
+  }
 
   const goToReview = form.handleSubmit((values) => {
     setBlocker(null)
@@ -135,7 +158,7 @@ export function CheckoutPage() {
     if (submitting.current || !collector || !selectedWallet || !activeNetwork || !reviewedFingerprint) return
     submitting.current = true
     createOrder.mutate(
-      { quoteFingerprint: reviewedFingerprint, network: activeNetwork, walletId: selectedWallet.id, collector },
+      { quoteFingerprint: reviewedFingerprint, network: activeNetwork, walletId: selectedWallet.id, walletProvider: provider, collector },
       {
         onSuccess: (order) => {
           clearDraft(userId)
@@ -157,14 +180,14 @@ export function CheckoutPage() {
 
   if (cart.isPending || wallets.isPending) {
     return (
-      <div className="grid gap-8 lg:grid-cols-[1fr_360px]" aria-busy="true" aria-label="Carregando pagamento">
-        <div className="grid gap-4">
-          <Skeleton className="h-9 w-48" />
-          <Skeleton className="h-64 w-full" />
+      <div className="grid gap-8 lg:grid-cols-[1fr_405px]" aria-busy="true" aria-label="Carregando pagamento">
+        <div className="grid content-start gap-4">
+          <Skeleton className="h-7 w-64" />
+          <Skeleton className="h-72 w-full" />
           <Skeleton className="h-48 w-full" />
         </div>
-        <div className="grid content-start gap-4 rounded-xl bg-card p-5">
-          <Skeleton className="h-16 w-full" />
+        <div className="grid content-start gap-4">
+          <Skeleton className="h-[70px] w-full rounded-none" />
           <PricingSummarySkeleton />
         </div>
       </div>
@@ -192,205 +215,239 @@ export function CheckoutPage() {
   const locked = createOrder.isPending || createOrder.isSuccess
 
   return (
-    <div className="grid gap-8 lg:grid-cols-[1fr_360px]">
-      <div className="grid content-start gap-6">
-        <div className="flex items-center gap-3">
-          <h1 className="text-3xl">Pagamento</h1>
-          <RefreshingBadge active={quote.isFetching && Boolean(quoteData)} />
-        </div>
-
-        {step === 'form' ? (
-          <form onSubmit={goToReview} noValidate className="grid gap-6">
-            <section aria-labelledby="collector-title" className="rounded-xl bg-card p-5">
-              <h2 id="collector-title" className="text-lg">1. Dados do colecionador</h2>
-              <div className="mt-4 grid gap-4 sm:grid-cols-2">
-                <TextField label="Nome completo" autoComplete="name" error={errors.fullName?.message} {...form.register('fullName')} />
-                <TextField label="E-mail" type="email" autoComplete="email" error={errors.email?.message} {...form.register('email')} />
-                <TextField label="País" autoComplete="country-name" error={errors.country?.message} {...form.register('country')} />
-                <TextField label="CPF" inputMode="numeric" placeholder="000.000.000-00" hint="Somente para emissão do recibo simulado." error={errors.taxId?.message} {...form.register('taxId')} />
-                <Field label="Observações (opcional)" error={errors.notes?.message} className="sm:col-span-2">
-                  {(aria) => <Textarea rows={3} {...aria} {...form.register('notes')} />}
-                </Field>
-              </div>
-            </section>
-
-            <section aria-labelledby="wallet-title" className="rounded-xl bg-card p-5">
-              <h2 id="wallet-title" className="text-lg">2. Carteira e rede</h2>
-              {walletList && walletList.length > 0 && selectedWallet ? (
-                <div className="mt-4 grid gap-4">
-                  <RadioGroup value={selectedWallet.id} onValueChange={chooseWallet} aria-label="Carteira" className="grid gap-2">
-                    {walletList.map((wallet) => (
-                      <div key={wallet.id} className="flex items-center gap-3 rounded-md border bg-background/60 px-3 py-2">
-                        <RadioGroupItem id={`wallet-${wallet.id}`} value={wallet.id} />
-                        <Label htmlFor={`wallet-${wallet.id}`} className="grid flex-1 gap-0.5 font-normal">
-                          <span className="font-medium">
-                            {wallet.label} <span className="text-muted-foreground">({WALLET_SLOT_LABEL[wallet.slot]})</span>
-                          </span>
-                          <span className="font-mono text-xs break-all text-muted-foreground">{wallet.address}</span>
-                        </Label>
-                      </div>
-                    ))}
-                  </RadioGroup>
-                  <Field label="Rede">
-                    {(aria) => (
-                      <Select value={activeNetwork ?? undefined} onValueChange={(value) => chooseNetwork(value as NetworkId)}>
-                        <SelectTrigger {...aria} className="w-full sm:w-64">
-                          <SelectValue placeholder="Selecione a rede" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {networkIdSchema.options.map((option) => (
-                            <SelectItem key={option} value={option}>
-                              {NETWORKS[option].label}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                    )}
+    <>
+      <Breadcrumb current="Pagamento" />
+      <div className="flex items-center gap-3">
+        <h1 className="sr-only">Pagamento</h1>
+        <RefreshingBadge active={quote.isFetching && Boolean(quoteData)} />
+      </div>
+      <form onSubmit={goToReview} noValidate className="grid gap-x-8 gap-y-10 lg:grid-cols-[1fr_405px]">
+        <div className="grid content-start gap-8">
+          {step === 'form' ? (
+            <>
+              <section aria-labelledby="collector-title">
+                <h2 id="collector-title" className="text-base">
+                  Perfil do colecionador
+                </h2>
+                <div className="mt-4 grid gap-x-6 gap-y-5 sm:grid-cols-2">
+                  <TextField label="Nome de exibição" required autoComplete="name" error={errors.displayName?.message} {...form.register('displayName')} />
+                  <TextField label="Nome de usuário" required autoComplete="username" spellCheck={false} error={errors.username?.message} {...form.register('username')} />
+                  <TextField label="E-mail" required type="email" autoComplete="email" error={errors.email?.message} {...form.register('email')} />
+                  <TextField label="Código de indicação" hint="Opcional." autoComplete="off" error={errors.referralCode?.message} {...form.register('referralCode')} />
+                  <Field label="Observação do colecionador (opcional)" error={errors.notes?.message} className="sm:col-span-2 sm:max-w-md">
+                    {(aria) => <Textarea rows={5} className={cn(inputClass, 'h-auto')} {...aria} {...form.register('notes')} />}
                   </Field>
-                  <div className="flex flex-wrap items-center gap-3">
-                    {connected ? (
-                      <>
-                        <p className="text-sm font-medium text-success" role="status" data-testid="wallet-status">
-                          <span aria-hidden="true">✓ </span>Carteira conectada em {activeNetwork ? NETWORKS[activeNetwork].label : ''}
-                        </p>
-                        <Button type="button" variant="outline" size="sm" disabled={disconnect.isPending} onClick={() => disconnect.mutate(selectedWallet.id)}>
-                          <Unplug aria-hidden="true" /> Desconectar
-                        </Button>
-                      </>
-                    ) : (
-                      <>
-                        <p className="text-sm text-muted-foreground" role="status" data-testid="wallet-status">
-                          <span aria-hidden="true">○ </span>Carteira desconectada
-                        </p>
-                        <Button
-                          type="button"
-                          variant="outline"
-                          size="sm"
-                          disabled={connect.isPending || !activeNetwork}
-                          onClick={() => activeNetwork && connect.mutate({ walletId: selectedWallet.id, network: activeNetwork }, { onSuccess: () => setBlocker(null) })}
-                        >
-                          <PlugZap aria-hidden="true" /> {connect.isPending ? 'Conectando…' : 'Conectar carteira'}
-                        </Button>
-                      </>
-                    )}
-                  </div>
-                  {connect.isError ? (
-                    <Notice tone="error">
-                      {toApiError(connect.error).code === 'WALLET_REJECTED'
-                        ? 'A conexão foi recusada na carteira. Você pode tentar novamente ou escolher outra carteira.'
-                        : errorMessage(connect.error)}
-                    </Notice>
-                  ) : null}
                 </div>
-              ) : (
-                <Notice tone="warning" className="mt-4">
-                  Você ainda não tem carteiras cadastradas.{' '}
-                  <Link to="/account/wallets" className="font-medium text-primary underline underline-offset-4">
-                    Cadastrar carteira
-                  </Link>
+              </section>
+
+              <section aria-labelledby="wallet-title">
+                <h2 id="wallet-title" className="text-base">
+                  Carteira conectada
+                </h2>
+                {walletList && walletList.length > 0 && selectedWallet ? (
+                  <div className="mt-4 grid gap-5">
+                    <RadioGroup value={selectedWallet.id} onValueChange={chooseWallet} aria-label="Carteira" className="grid gap-3 sm:grid-cols-2">
+                      {walletList.map((wallet) => (
+                        <div key={wallet.id} className={cn('flex items-center gap-4 rounded-md bg-card px-4 py-3', wallet.id === selectedWallet.id && 'outline outline-1 outline-primary/60')}>
+                          <RadioGroupItem id={`wallet-${wallet.id}`} value={wallet.id} />
+                          <Label htmlFor={`wallet-${wallet.id}`} className="grid flex-1 gap-1 font-normal">
+                            <span className="text-base font-bold">{wallet.label}</span>
+                            <span className="text-sm break-all text-muted-foreground">{shortAddress(wallet.address)}</span>
+                            <span className="text-sm text-muted-foreground">Rede {wallet.slot === 'primary' ? 'principal ' : ''}{NETWORKS[wallet.network].label}</span>
+                          </Label>
+                        </div>
+                      ))}
+                    </RadioGroup>
+                    <Field label="Rede" required className="sm:max-w-[370px]">
+                      {(aria) => (
+                        <Select value={activeNetwork ?? undefined} onValueChange={(value) => chooseNetwork(value as NetworkId)}>
+                          <SelectTrigger {...aria} className={cn(inputClass, 'w-full data-[size=default]:h-10')}>
+                            <SelectValue placeholder="Selecione uma rede" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {networkIdSchema.options.map((option) => (
+                              <SelectItem key={option} value={option}>
+                                {NETWORKS[option].label}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      )}
+                    </Field>
+                    <div className="flex flex-wrap items-center gap-3">
+                      {connected ? (
+                        <>
+                          <p className="text-sm font-medium text-success" role="status" data-testid="wallet-status">
+                            <span aria-hidden="true">✓ </span>Carteira conectada em {activeNetwork ? NETWORKS[activeNetwork].label : ''}
+                          </p>
+                          <Button type="button" variant="outline" size="sm" disabled={disconnect.isPending} onClick={() => disconnect.mutate(selectedWallet.id)}>
+                            <Unplug aria-hidden="true" /> Desconectar
+                          </Button>
+                        </>
+                      ) : (
+                        <>
+                          <p className="text-sm text-muted-foreground" role="status" data-testid="wallet-status">
+                            <span aria-hidden="true">○ </span>Carteira desconectada
+                          </p>
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            className="border-primary"
+                            disabled={connect.isPending || !activeNetwork}
+                            onClick={() => activeNetwork && connect.mutate({ walletId: selectedWallet.id, network: activeNetwork }, { onSuccess: () => setBlocker(null) })}
+                          >
+                            <PlugZap aria-hidden="true" /> {connect.isPending ? 'Conectando…' : 'Conectar carteira'}
+                          </Button>
+                        </>
+                      )}
+                    </div>
+                    {connect.isError ? (
+                      <Notice tone="error">
+                        {toApiError(connect.error).code === 'WALLET_REJECTED'
+                          ? 'A conexão foi recusada na carteira. Você pode tentar novamente ou escolher outra carteira.'
+                          : errorMessage(connect.error)}
+                      </Notice>
+                    ) : null}
+                  </div>
+                ) : (
+                  <Notice tone="warning" className="mt-4">
+                    Você ainda não tem carteiras cadastradas.{' '}
+                    <Link to="/account/wallets" className="font-medium text-highlight underline underline-offset-4">
+                      Cadastrar carteira
+                    </Link>
+                  </Notice>
+                )}
+              </section>
+            </>
+          ) : (
+            <section aria-labelledby="review-title" className="grid content-start gap-5">
+              <h2 id="review-title" ref={reviewRef} tabIndex={-1} className="text-base outline-none">
+                Revisão do pedido
+              </h2>
+              <dl className="grid gap-5 bg-card p-5 text-[15px] sm:grid-cols-2">
+                <div>
+                  <dt className="text-sm text-subtle">Colecionador</dt>
+                  <dd>{collector?.displayName}</dd>
+                  <dd className="text-muted-foreground">@{collector?.username}</dd>
+                </div>
+                <div>
+                  <dt className="text-sm text-subtle">E-mail</dt>
+                  <dd className="break-all">{collector?.email}</dd>
+                </div>
+                <div>
+                  <dt className="text-sm text-subtle">Carteira</dt>
+                  <dd>
+                    {selectedWallet?.label} · {WALLET_PROVIDER_LABEL[provider]}
+                  </dd>
+                  <dd className="text-sm break-all text-muted-foreground">{selectedWallet?.address}</dd>
+                </div>
+                <div>
+                  <dt className="text-sm text-subtle">Rede</dt>
+                  <dd>{activeNetwork ? NETWORKS[activeNetwork].label : ''}</dd>
+                </div>
+              </dl>
+
+              {quoteChanged || staleError ? (
+                <Notice tone="warning">
+                  <p className="font-semibold" data-testid="quote-changed">Os valores do pedido mudaram desde a sua revisão.</p>
+                  {quoteData && reviewedTotal && !hasIssues ? (
+                    <p>
+                      Total anterior: {formatEth(reviewedTotal)} · Novo total: <strong>{formatEth(quoteData.summary.totalEth)}</strong>
+                    </p>
+                  ) : null}
+                  {hasIssues ? <p>Há itens indisponíveis: ajuste o carrinho para continuar.</p> : null}
                 </Notice>
-              )}
-            </section>
-
-            {blocker ? <Notice tone="error">{blocker}</Notice> : null}
-            <Button type="submit" size="lg" className="justify-self-start">
-              Revisar pedido
-            </Button>
-          </form>
-        ) : (
-          <section aria-labelledby="review-title" className="grid gap-4 rounded-xl bg-card p-5">
-            <h2 id="review-title" ref={reviewRef} tabIndex={-1} className="text-lg outline-none">
-              3. Revisão do pedido
-            </h2>
-            <dl className="grid gap-3 text-sm sm:grid-cols-2">
-              <div>
-                <dt className="text-muted-foreground">Colecionador</dt>
-                <dd>{collector?.fullName}</dd>
-                <dd className="text-muted-foreground">{collector?.email}</dd>
-              </div>
-              <div>
-                <dt className="text-muted-foreground">País / CPF</dt>
-                <dd>{collector?.country} · {collector?.taxId}</dd>
-              </div>
-              <div>
-                <dt className="text-muted-foreground">Carteira</dt>
-                <dd>{selectedWallet?.label}</dd>
-                <dd className="font-mono text-xs break-all text-muted-foreground">{selectedWallet?.address}</dd>
-              </div>
-              <div>
-                <dt className="text-muted-foreground">Rede</dt>
-                <dd>{activeNetwork ? NETWORKS[activeNetwork].label : ''}</dd>
-              </div>
-            </dl>
-
-            {quoteChanged || staleError ? (
-              <Notice tone="warning">
-                <p className="font-semibold" data-testid="quote-changed">Os valores do pedido mudaram desde a sua revisão.</p>
-                {quoteData && reviewedTotal && !hasIssues ? (
-                  <p>
-                    Total anterior: {formatEth(reviewedTotal)} · Novo total: <strong>{formatEth(quoteData.summary.totalEth)}</strong>
-                  </p>
-                ) : null}
-                {hasIssues ? <p>Há itens indisponíveis: ajuste o carrinho para continuar.</p> : null}
-              </Notice>
-            ) : null}
-            {!connected ? <Notice tone="warning">A carteira foi desconectada. Volte e conecte novamente.</Notice> : null}
-            {orderError && !staleError ? (
-              <Notice tone="error">
-                <p data-testid="order-error">{errorMessage(orderError)}</p>
-                {orderError.isTransient ? <p>Seus itens foram preservados. Ao tentar de novo, o mesmo pedido é recuperado — nada é cobrado em dobro.</p> : null}
-              </Notice>
-            ) : null}
-
-            <div className="flex flex-wrap gap-3">
-              {hasIssues ? (
-                <Button asChild size="lg">
-                  <Link to="/cart">Ajustar carrinho</Link>
-                </Button>
-              ) : quoteChanged ? (
-                <Button size="lg" onClick={acceptNewQuote} disabled={quote.isFetching}>
-                  Aceitar novos valores
-                </Button>
-              ) : (
-                <Button size="lg" onClick={confirm} disabled={locked || !connected || quote.isFetching || !quoteData} aria-busy={locked}>
-                  {locked ? 'Confirmando…' : orderError && !staleError ? 'Tentar novamente' : 'Confirmar compra'}
-                </Button>
-              )}
-              <Button variant="outline" size="lg" disabled={locked} onClick={() => { createOrder.reset(); setStep('form') }}>
+              ) : null}
+              {!connected ? <Notice tone="warning">A carteira foi desconectada. Volte e conecte novamente.</Notice> : null}
+              {orderError && !staleError ? (
+                <Notice tone="error">
+                  <p data-testid="order-error">{errorMessage(orderError)}</p>
+                  {orderError.isTransient ? <p>Seus itens foram preservados. Ao tentar de novo, o mesmo pedido é recuperado — nada é cobrado em dobro.</p> : null}
+                </Notice>
+              ) : null}
+              <Button type="button" variant="outline" className="justify-self-start border-primary" disabled={locked} onClick={() => { createOrder.reset(); setStep('form') }}>
                 Voltar e editar
               </Button>
-            </div>
-          </section>
-        )}
-      </div>
+            </section>
+          )}
+        </div>
 
-      <aside aria-labelledby="order-summary-title" className="grid content-start gap-4 self-start rounded-xl bg-card p-5">
-        <h2 id="order-summary-title" className="text-xl">Seu pedido</h2>
-        {quote.isPending ? (
-          <>
-            <Skeleton className="h-16 w-full" />
-            <PricingSummarySkeleton />
-          </>
-        ) : quote.isError ? (
-          <ErrorState error={quote.error} onRetry={() => void quote.refetch()} title="Não foi possível cotar o pedido" className="p-4" />
-        ) : quoteData ? (
-          <>
-            <QuoteItems quote={quoteData} />
-            {hasIssues ? (
-              <Notice tone="warning">
-                <ul>
-                  {quoteData.issues.map((issue) => (
-                    <li key={issue.itemId}>{issue.message}</li>
-                  ))}
-                </ul>
-              </Notice>
-            ) : null}
-            <PricingSummary summary={quoteData.summary} coupon={quoteData.coupon} />
-          </>
-        ) : (
-          <p className="text-sm text-muted-foreground">Selecione uma carteira e uma rede para ver a cotação.</p>
-        )}
-      </aside>
-    </div>
+        <aside aria-labelledby="order-summary-title" className="grid content-start gap-4 self-start">
+          <h2 id="order-summary-title" className="text-base">
+            Seus NFTs
+          </h2>
+          <div aria-hidden="true" className="flex justify-between border-b border-primary/30 pb-2 font-bold">
+            <span>NFTs</span>
+            <span>Subtotal</span>
+          </div>
+          {quote.isPending ? (
+            <>
+              <Skeleton className="h-[70px] w-full rounded-none" />
+              <PricingSummarySkeleton />
+            </>
+          ) : quote.isError ? (
+            <ErrorState error={quote.error} onRetry={() => void quote.refetch()} title="Não foi possível cotar o pedido" className="p-4" />
+          ) : quoteData ? (
+            <>
+              <QuoteItems quote={quoteData} />
+              {hasIssues ? (
+                <Notice tone="warning">
+                  <ul>
+                    {quoteData.issues.map((issue) => (
+                      <li key={issue.itemId}>{issue.message}</li>
+                    ))}
+                  </ul>
+                </Notice>
+              ) : null}
+              <p className="text-center text-sm">
+                Tem um código promocional?{' '}
+                <Link to="/cart" className="underline-offset-4 hover:underline">
+                  Aplique aqui
+                </Link>
+              </p>
+              <PricingSummary summary={quoteData.summary} coupon={quoteData.coupon} estimated />
+            </>
+          ) : (
+            <p className="text-sm text-muted-foreground">Selecione uma carteira e uma rede para ver a cotação.</p>
+          )}
+
+          <fieldset disabled={step === 'review'} className="mt-2">
+            <legend className="mb-4 w-full text-center text-base font-bold">Carteira e rede</legend>
+            <RadioGroup value={provider} onValueChange={(value) => chooseProvider(value as WalletProvider)} aria-label="Aplicativo de carteira" className="grid gap-4">
+              {walletProviderSchema.options.map((option) => (
+                <div key={option} className={cn('flex h-[45px] items-center gap-3 rounded-[3px] border px-3', option === provider ? 'border-foreground/80' : 'border-border')}>
+                  <RadioGroupItem id={`provider-${option}`} value={option} />
+                  <Label htmlFor={`provider-${option}`} className="flex-1 text-[15px] font-normal">
+                    {WALLET_PROVIDER_LABEL[option]}
+                  </Label>
+                </div>
+              ))}
+            </RadioGroup>
+          </fieldset>
+
+          {step === 'form' ? (
+            <>
+              {blocker ? <Notice tone="error">{blocker}</Notice> : null}
+              <Button type="submit" className="mt-2 h-[45px] text-[15px]">
+                Revisar pedido
+              </Button>
+            </>
+          ) : hasIssues ? (
+            <Button asChild className="mt-2 h-[45px] text-[15px]">
+              <Link to="/cart">Ajustar carrinho</Link>
+            </Button>
+          ) : quoteChanged ? (
+            <Button type="button" className="mt-2 h-[45px] text-[15px]" onClick={acceptNewQuote} disabled={quote.isFetching}>
+              Aceitar novos valores
+            </Button>
+          ) : (
+            <Button type="button" className="mt-2 h-[45px] text-[15px]" onClick={confirm} disabled={locked || !connected || quote.isFetching || !quoteData} aria-busy={locked}>
+              {locked ? 'Confirmando…' : orderError && !staleError ? 'Tentar novamente' : 'Confirmar compra'}
+            </Button>
+          )}
+        </aside>
+      </form>
+    </>
   )
 }

@@ -7,7 +7,7 @@ test.describe('Login/cadastro em diálogo (desktop)', () => {
 
   test('entrar pelo cabeçalho abre o diálogo sobre a página e mantém o usuário onde estava', async ({ page }) => {
     await page.goto('/nft/ape-03')
-    await expect(page.getByRole('heading', { level: 1, name: 'Macaco Cool #03' })).toBeVisible()
+    await expect(page.getByRole('heading', { level: 1, name: 'Neon Vessel #003' })).toBeVisible()
     const entry = page.getByRole('button', { name: 'Entrar' })
     await entry.click()
 
@@ -35,12 +35,12 @@ test.describe('Login/cadastro em diálogo (desktop)', () => {
   test('alterna para criar conta, cadastra e preserva o carrinho do visitante', async ({ page }) => {
     await addToCart(page, 'ape-02')
     await page.getByRole('button', { name: 'Entrar' }).click()
-    await page.getByRole('dialog', { name: 'Entrar' }).getByRole('button', { name: 'Criar conta' }).click()
+    await page.getByRole('dialog', { name: 'Entrar' }).getByRole('tab', { name: 'Criar conta' }).click()
 
     const dialog = page.getByRole('dialog', { name: 'Criar conta' })
     await expect(dialog).toBeVisible()
     // Conflito de e-mail tratado no campo.
-    await dialog.getByLabel('Nome completo').fill('Diego Rocha')
+    await dialog.getByLabel('Nome de usuário').fill('Diego Rocha')
     await dialog.getByLabel('E-mail').fill(USERS.bruno.email)
     await dialog.getByLabel('Senha', { exact: true }).fill('Senha@321')
     await dialog.getByLabel('Confirmar senha').fill('Senha@321')

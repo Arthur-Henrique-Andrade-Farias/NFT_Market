@@ -1,9 +1,11 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { Link } from '@tanstack/react-router'
 import { Trash2 } from 'lucide-react'
+import { useId } from 'react'
 import { useForm } from 'react-hook-form'
 import { z } from 'zod'
-import { TextField } from '@/components/FormField'
+import { Breadcrumb } from '@/components/Breadcrumb'
+import { NftRow } from '@/components/NftRow'
 import { PricingSummary, PricingSummarySkeleton } from '@/components/PricingSummary'
 import { QuantityStepper } from '@/components/QuantityStepper'
 import { EmptyState, ErrorState, Notice, RefreshingBadge } from '@/components/states'
@@ -11,25 +13,29 @@ import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import type { Cart, CartItem } from '@/contracts'
 import { useApplyCoupon, useCart, useRemoveCartItem, useRemoveCoupon, useUpdateCartItem } from '@/features/cart'
+import { useNftList } from '@/features/catalog'
 import { toApiError } from '@/lib/api-error'
 import { formatEth } from '@/lib/eth'
 import { useTitle } from '@/lib/use-title'
+import { searchToQuery } from './home-search'
+
+const COLUMNS = 'sm:grid-cols-[70px_minmax(0,1.6fr)_minmax(0,1fr)_auto_minmax(0,1fr)_auto]'
 
 function CartRow({ item }: { item: CartItem }) {
   const update = useUpdateCartItem()
   const remove = useRemoveCartItem()
   const busy = update.isPending || remove.isPending
   return (
-    <li className="grid grid-cols-[64px_1fr] gap-3 rounded-lg bg-card p-3 sm:grid-cols-[72px_1fr_auto_auto_auto] sm:items-center sm:gap-4" data-testid="cart-item" data-item-id={item.id}>
-      <img src={item.image} alt={`Arte do NFT ${item.name}`} width={600} height={600} className="aspect-square w-full rounded-md object-cover" />
+    <li className={`grid grid-cols-[70px_1fr] items-center gap-x-4 gap-y-3 bg-card pr-3 sm:pr-5 ${COLUMNS}`} data-testid="cart-item" data-item-id={item.id}>
+      <img src={item.image.small} alt={`Arte do NFT ${item.name}`} width={480} height={480} className="aspect-square w-full rounded-md object-cover" />
       <div className="min-w-0">
-        <h2 className="truncate font-sans text-base font-semibold tracking-normal">
+        <h2 className="truncate text-base">
           <Link to="/nft/$nftId" params={{ nftId: item.nftId }} search={{ edition: item.editionId }} className="underline-offset-4 hover:underline">
             {item.name}
           </Link>
         </h2>
-        <p className="text-sm text-muted-foreground">
-          Edição {item.editionName} · <span data-testid="cart-unit-price">{formatEth(item.unitPriceEth)}</span> cada
+        <p className="text-sm text-subtle">
+          ID do token: {item.tokenId} · Edição: {item.editionName}
         </p>
         {!item.available ? (
           <p className="mt-1 text-sm font-medium text-destructive">⚠ Indisponível — remova para continuar</p>
@@ -37,18 +43,24 @@ function CartRow({ item }: { item: CartItem }) {
           <p className="mt-1 text-sm font-medium text-warning">⚠ Restam {item.maxQuantity} — reduza a quantidade</p>
         ) : null}
       </div>
-      <div className="col-span-2 flex items-center justify-between gap-3 sm:col-span-1 sm:contents">
+      <div className="col-span-2 flex items-center justify-between gap-3 pb-3 pl-3 sm:contents">
+        <p className="font-bold text-highlight tabular-nums">
+          <span className="sr-only">Preço unitário: </span>
+          <span data-testid="cart-unit-price">{formatEth(item.unitPriceEth)}</span>
+        </p>
         <QuantityStepper
+          size="sm"
           value={item.quantity}
           max={Math.max(item.maxQuantity, 1)}
           label={`Quantidade de ${item.name}`}
           disabled={busy || !item.available}
           onChange={(quantity) => update.mutate({ itemId: item.id, quantity })}
         />
-        <p className="font-semibold tabular-nums sm:min-w-28 sm:text-right" data-testid="cart-line-total">
-          {formatEth(item.lineTotalEth)}
+        <p className="font-bold text-highlight tabular-nums">
+          <span className="sr-only">Total do item: </span>
+          <span data-testid="cart-line-total">{formatEth(item.lineTotalEth)}</span>
         </p>
-        <Button variant="ghost" size="icon" aria-label={`Remover ${item.name} do carrinho`} disabled={busy} onClick={() => remove.mutate({ itemId: item.id, name: item.name })}>
+        <Button variant="ghost" size="icon" className="text-highlight" aria-label={`Remover ${item.name} do carrinho`} disabled={busy} onClick={() => remove.mutate({ itemId: item.id, name: item.name })}>
           <Trash2 aria-hidden="true" />
         </Button>
       </div>
@@ -56,18 +68,20 @@ function CartRow({ item }: { item: CartItem }) {
   )
 }
 
-const couponSchema = z.object({ code: z.string().trim().min(1, 'Informe o código do cupom') })
+const couponSchema = z.object({ code: z.string().trim().min(1, 'Informe o código promocional') })
 
 function CouponForm({ cart }: { cart: Cart }) {
+  const id = useId()
   const apply = useApplyCoupon()
   const remove = useRemoveCoupon()
   const form = useForm({ resolver: zodResolver(couponSchema), defaultValues: { code: '' } })
+  const error = form.formState.errors.code?.message
 
   if (cart.coupon) {
     return (
-      <div className="flex items-center justify-between gap-3 rounded-md border border-success/60 px-3 py-2 text-sm" data-testid="coupon-applied">
+      <div className="flex items-center justify-between gap-3 rounded-[3px] border border-success/60 px-3 py-2 text-sm" data-testid="coupon-applied">
         <span>
-          <span aria-hidden="true">✓ </span>Cupom <strong>{cart.coupon.code}</strong> — {cart.coupon.description}
+          <span aria-hidden="true">✓ </span>Código <strong>{cart.coupon.code}</strong> — {cart.coupon.description}
         </span>
         <Button variant="ghost" size="sm" disabled={remove.isPending} onClick={() => remove.mutate(undefined)}>
           Remover
@@ -79,35 +93,61 @@ function CouponForm({ cart }: { cart: Cart }) {
   const onSubmit = form.handleSubmit(({ code }) =>
     apply.mutate(code, {
       onSuccess: () => form.reset(),
-      onError: (error) => form.setError('code', { message: toApiError(error).fields.code ?? toApiError(error).message }),
+      onError: (failure) => form.setError('code', { message: toApiError(failure).fields.code ?? toApiError(failure).message }),
     }),
   )
 
   return (
-    <form onSubmit={onSubmit} noValidate className="flex items-start gap-2">
-      <TextField label="Cupom de desconto" placeholder="Ex.: APE10" autoComplete="off" fieldClassName="flex-1" error={form.formState.errors.code?.message} {...form.register('code')} />
-      <Button type="submit" variant="outline" className="mt-[22px]" disabled={apply.isPending}>
-        {apply.isPending ? 'Aplicando…' : 'Aplicar'}
-      </Button>
+    <form onSubmit={onSubmit} noValidate className="grid gap-2">
+      <label htmlFor={id} className="text-sm font-bold">
+        Código promocional
+      </label>
+      <div className="flex">
+        <input
+          id={id}
+          placeholder="Digite o código promocional..."
+          autoComplete="off"
+          aria-invalid={Boolean(error)}
+          aria-describedby={error ? `${id}-error` : undefined}
+          className="h-10 min-w-0 flex-1 rounded-l-[3px] border border-r-0 border-primary/60 bg-background px-2 text-xs placeholder:text-subtle aria-invalid:border-destructive"
+          {...form.register('code')}
+        />
+        <Button type="submit" className="h-10 rounded-l-none px-5 text-base" disabled={apply.isPending}>
+          {apply.isPending ? 'Aplicando…' : 'Aplicar'}
+        </Button>
+      </div>
+      {error ? (
+        <p id={`${id}-error`} role="alert" className="text-sm font-medium text-destructive">
+          <span aria-hidden="true">⚠ </span>
+          {error}
+        </p>
+      ) : null}
     </form>
   )
 }
 
 function CartSkeleton() {
   return (
-    <div className="grid gap-8 lg:grid-cols-[1fr_340px]" aria-busy="true" aria-label="Carregando carrinho">
-      <div className="grid gap-3">
+    <div className="grid gap-x-20 gap-y-8 lg:grid-cols-[1fr_332px]" aria-busy="true" aria-label="Carregando carrinho">
+      <div className="grid content-start gap-3">
         {Array.from({ length: 3 }, (_, index) => (
-          <Skeleton key={index} className="h-[98px] w-full" />
+          <Skeleton key={index} className="h-[70px] w-full rounded-none" />
         ))}
       </div>
-      <div className="grid content-start gap-4 rounded-xl bg-card p-5">
-        <Skeleton className="h-7 w-1/2" />
+      <div className="grid content-start gap-5">
+        <Skeleton className="h-7 w-2/3" />
+        <Skeleton className="h-16 w-full" />
         <PricingSummarySkeleton />
         <Skeleton className="h-10 w-full" />
       </div>
     </div>
   )
+}
+
+function AlsoViewed() {
+  const list = useNftList({ ...searchToQuery({}), tab: 'trending', pageSize: 5 })
+  if (list.isError) return null
+  return <NftRow title="Colecionadores também viram" titleId="also-viewed-title" items={list.data?.items ?? []} loading={list.isPending} />
 }
 
 export function CartPage() {
@@ -116,8 +156,9 @@ export function CartPage() {
 
   return (
     <>
-      <div className="mb-6 flex items-center gap-3">
-        <h1 className="text-3xl">Carrinho</h1>
+      <Breadcrumb current="Carrinho" />
+      <div className="flex items-center gap-3">
+        <h1 className="sr-only">Carrinho de NFTs</h1>
         <RefreshingBadge active={cart.isFetching && !cart.isPending} />
       </div>
       {cart.isPending ? (
@@ -135,8 +176,15 @@ export function CartPage() {
           }
         />
       ) : (
-        <div className="grid gap-8 lg:grid-cols-[1fr_340px]">
+        <div className="grid gap-x-20 gap-y-10 lg:grid-cols-[1fr_332px]">
           <div className="grid content-start gap-3">
+            <div aria-hidden="true" className={`hidden items-end gap-x-4 border-b border-primary/30 pr-5 pb-2 text-base font-bold sm:grid ${COLUMNS}`}>
+              <span className="col-span-2">NFTs</span>
+              <span>Preço</span>
+              <span>Edições</span>
+              <span>Total</span>
+              <span className="w-9" />
+            </div>
             {cart.data.issues.length > 0 ? (
               <Notice tone="warning">
                 <ul>
@@ -152,27 +200,28 @@ export function CartPage() {
               ))}
             </ul>
           </div>
-          <aside aria-labelledby="summary-title" className="grid content-start gap-4 self-start rounded-xl bg-card p-5">
-            <h2 id="summary-title" className="text-xl">
-              Resumo
+          <aside aria-labelledby="summary-title" className="grid content-start gap-5 self-start">
+            <h2 id="summary-title" className="border-b border-primary/30 pb-2 text-lg">
+              Resumo da carteira
             </h2>
             <CouponForm cart={cart.data} />
-            <PricingSummary summary={cart.data.summary} coupon={cart.data.coupon} feeLabel="Taxa de rede estimada (Ethereum)" />
+            <PricingSummary summary={cart.data.summary} coupon={cart.data.coupon} estimated />
             {cart.data.issues.length > 0 ? (
-              <Button size="lg" disabled>
-                Finalizar compra
+              <Button className="h-10 text-[15px]" disabled>
+                Conectar e finalizar
               </Button>
             ) : (
-              <Button asChild size="lg">
-                <Link to="/checkout">Finalizar compra</Link>
+              <Button asChild className="h-10 text-[15px]">
+                <Link to="/checkout">Conectar e finalizar</Link>
               </Button>
             )}
-            <Button asChild variant="link">
-              <Link to="/">Continuar comprando</Link>
-            </Button>
+            <Link to="/" hash="catalogo" className="text-center text-[15px] text-highlight underline-offset-4 hover:underline">
+              Continuar explorando
+            </Link>
           </aside>
         </div>
       )}
+      <AlsoViewed />
     </>
   )
 }

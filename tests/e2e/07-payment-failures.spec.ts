@@ -11,7 +11,7 @@ test.describe('Falhas de pagamento e idempotência', () => {
 
       await expect(page.getByTestId('order-title')).toHaveText('Pagamento recusado')
       await expect(page.getByTestId('order-status')).toHaveAttribute('data-status', 'declined')
-      await expect(page.getByText('Compra confirmada!')).toHaveCount(0)
+      await expect(page.getByText('Seus NFTs agora estão na sua carteira')).toHaveCount(0)
       await expect(page.getByTestId('tx-hash')).toHaveCount(0)
 
       // Itens preservados; estado terminal permanece após refresh.
@@ -30,7 +30,7 @@ test.describe('Falhas de pagamento e idempotência', () => {
     const confirm = page.getByRole('button', { name: /Confirmar compra|Confirmando/ })
     await confirm.dblclick()
     await confirm.click({ force: true, timeout: 1000 }).catch(() => undefined)
-    await expect(page.getByTestId('order-title')).toHaveText('Compra confirmada!')
+    await expect(page.getByTestId('order-title')).toHaveText('Seus NFTs agora estão na sua carteira')
     expect(await orderCount(page)).toBe(1)
     await page.goto('/orders')
     await expect(page.getByTestId('order-row')).toHaveCount(1)
@@ -54,7 +54,7 @@ test.describe('Falhas de pagamento e idempotência', () => {
 
       // 1ª tentativa estoura o timeout (3 s); a 2ª, com a mesma chave, devolve o pedido já criado.
       await expect(page.getByTestId('order-view')).toHaveAttribute('data-order-id', 'JG-1001', { timeout: 15_000 })
-      await expect(page.getByTestId('order-title')).toHaveText('Compra confirmada!')
+      await expect(page.getByTestId('order-title')).toHaveText('Seus NFTs agora estão na sua carteira')
       expect(keys).toHaveLength(2)
       expect(keys[0]).toBeTruthy()
       expect(keys[1]).toBe(keys[0])
@@ -75,7 +75,7 @@ test.describe('Falhas de pagamento e idempotência', () => {
 
       await setScenario(page, 'instant')
       await page.getByRole('button', { name: 'Tentar novamente' }).click()
-      await expect(page.getByTestId('order-title')).toHaveText('Compra confirmada!')
+      await expect(page.getByTestId('order-title')).toHaveText('Seus NFTs agora estão na sua carteira')
       expect(await orderCount(page)).toBe(1)
     })
   })

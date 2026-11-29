@@ -1,11 +1,18 @@
 import { z } from 'zod'
 
+export const usernameSchema = z
+  .string()
+  .trim()
+  .min(3, 'Informe o nome de usuário')
+  .max(24, 'Máximo de 24 caracteres')
+  .regex(/^[a-z0-9._-]+$/, 'Use letras minúsculas, números, ponto, hífen ou sublinhado')
+
 export const userSchema = z.object({
   id: z.string(),
+  /** Nome de exibição. */
   name: z.string(),
+  username: z.string(),
   email: z.string(),
-  bio: z.string(),
-  country: z.string(),
   avatarUrl: z.string().nullable(),
   createdAt: z.string(),
 })
@@ -31,7 +38,7 @@ export const loginInputSchema = z.object({
 export type LoginInput = z.infer<typeof loginInputSchema>
 
 export const signupInputSchema = z.object({
-  name: z.string().trim().min(3, 'Informe seu nome completo'),
+  name: z.string().trim().min(3, 'Informe o nome de usuário'),
   email: z.string().trim().min(1, 'Informe o e-mail').email('E-mail inválido'),
   password: passwordSchema,
 })

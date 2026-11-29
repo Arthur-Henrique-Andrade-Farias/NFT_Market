@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { ethSchema, networkIdSchema } from './common'
+import { nftImageSchema } from './nft'
 
 export const cartItemSchema = z.object({
   /** `${nftId}:${editionId}` */
@@ -8,7 +9,8 @@ export const cartItemSchema = z.object({
   editionId: z.string(),
   name: z.string(),
   editionName: z.string(),
-  image: z.string(),
+  tokenId: z.string(),
+  image: nftImageSchema,
   unitPriceEth: ethSchema,
   quantity: z.number().int().positive(),
   /** Máximo permitido agora: min(estoque, limite por pedido). */

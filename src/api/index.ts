@@ -61,7 +61,8 @@ export function toListParams(query: NftListQuery): Record<string, string | numbe
   const params: Record<string, string | number | boolean> = { page: query.page, pageSize: query.pageSize, sort: query.sort }
   if (query.q) params.q = query.q
   if (query.collection.length) params.collection = query.collection.join(',')
-  if (query.rarity.length) params.rarity = query.rarity.join(',')
+  if (query.network.length) params.network = query.network.join(',')
+  if (query.tab !== 'all') params.tab = query.tab
   if (query.minPrice) params.minPrice = query.minPrice
   if (query.maxPrice) params.maxPrice = query.maxPrice
   if (query.available) params.available = true

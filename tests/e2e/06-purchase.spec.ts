@@ -5,34 +5,38 @@ test.describe('Compra completa', () => {
     // Descoberta no catálogo.
     await page.goto('/')
     const filters = await openFilters(page)
-    await filters.getByLabel('Vintage Apes').check()
+    await filters.getByRole('checkbox', { name: /Música/ }).check()
     await closeFilters(page)
-    await page.getByTestId('catalog-grid').getByRole('link', { name: 'Macaco Cool #03' }).click()
+    await page.getByTestId('catalog-grid').getByRole('link', { name: 'Neon Vessel #003' }).click()
     await page.getByRole('button', { name: 'Aumentar quantidade' }).click()
-    await page.getByRole('button', { name: 'Comprar agora' }).click()
+    await page.getByRole('button', { name: 'Comprar', exact: true }).click()
     await expect(page).toHaveURL(/\/cart/)
 
     // Um segundo item fica no carrinho para provar que só o comprado... é tudo comprado junto.
-    await page.getByLabel('Cupom de desconto').fill('APE10')
+    await page.getByLabel('Código promocional').fill('APE10')
     await page.getByRole('button', { name: 'Aplicar' }).click()
     await expect(page.getByTestId('summary-total')).toHaveText('1,6062 ETH')
 
     // Checkout exige sessão e retorna após o login.
-    await page.getByRole('link', { name: 'Finalizar compra' }).click()
+    await page.getByRole('link', { name: 'Conectar e finalizar' }).click()
     await page.getByLabel('E-mail').fill(USERS.ana.email)
     await page.getByLabel('Senha').fill(USERS.ana.password)
     await page.getByRole('button', { name: 'Entrar' }).click()
     await expect(page.getByRole('heading', { name: 'Pagamento' })).toBeVisible()
 
     // Validação dos campos do layout.
+    await expect(page.getByLabel('Nome de exibição')).toHaveValue('Ana Souza')
+    await page.getByLabel('Nome de usuário').fill('')
     await page.getByRole('button', { name: 'Revisar pedido' }).click()
-    await expect(page.getByText('CPF deve ter 11 dígitos')).toBeVisible()
-    await page.getByLabel('CPF').fill('12345678901')
+    await expect(page.getByText('Informe o nome de usuário')).toBeVisible()
+    await expect(page.getByLabel('Nome de usuário')).toHaveAttribute('aria-invalid', 'true')
+    await page.getByLabel('Nome de usuário').fill('ana.souza')
     await page.getByRole('button', { name: 'Revisar pedido' }).click()
     await expect(page.getByText('Conecte a carteira na rede selecionada antes de revisar o pedido.')).toBeVisible()
 
-    // Carteira cadastrada, rede e conexão simulada (com desconexão).
-    await page.getByLabel(/Carteira do dia a dia/).check()
+    // Carteira cadastrada, aplicativo de carteira, rede e conexão simulada (com desconexão).
+    await page.getByLabel('Coinbase Wallet').check()
+    await page.getByLabel(/Reserva/).check()
     await page.getByRole('combobox', { name: 'Rede' }).click()
     await page.getByRole('option', { name: 'Arbitrum' }).click()
     await expect(page.getByTestId('summary-fee')).toHaveText('0,0009 ETH')
@@ -46,20 +50,22 @@ test.describe('Compra completa', () => {
 
     // Revisão antes do envio.
     await page.getByRole('button', { name: 'Revisar pedido' }).click()
-    const review = page.getByRole('region', { name: '3. Revisão do pedido' })
+    const review = page.getByRole('region', { name: 'Revisão do pedido' })
     await expect(review).toContainText('Ana Souza')
-    await expect(review).toContainText('Carteira do dia a dia')
+    await expect(review).toContainText('Reserva')
     await expect(review).toContainText('Arbitrum')
+    await expect(review).toContainText('Coinbase Wallet')
 
     await page.getByRole('button', { name: 'Confirmar compra' }).click()
 
     // Pendente -> confirmado (evento order.updated); a confirmação só aparece quando confirmado.
     await expect(page).toHaveURL(/\/orders\/JG-1001/)
-    await expect(page.getByTestId('order-title')).toHaveText('Compra confirmada!')
+    await expect(page.getByTestId('order-title')).toHaveText('Seus NFTs agora estão na sua carteira')
     await expect(page.getByTestId('order-status')).toHaveAttribute('data-status', 'confirmed')
     await expect(page.getByTestId('tx-hash')).toHaveText(/^0x[0-9a-f]{64}$/)
+    await expect(page.getByTestId('order-view')).toContainText('Coinbase Wallet')
     await expect(page.getByTestId('receipt-item')).toHaveCount(1)
-    await expect(page.getByTestId('receipt-item')).toContainText('Macaco Cool #03')
+    await expect(page.getByTestId('receipt-item')).toContainText('Neon Vessel #003')
     await expect(page.getByTestId('summary-discount')).toHaveText('− 0,178 ETH')
     await expect(page.getByTestId('summary-fee')).toHaveText('0,0009 ETH')
     await expect(page.getByTestId('summary-total')).toHaveText('1,6029 ETH')
@@ -76,21 +82,20 @@ test.describe('Compra completa', () => {
     await addToCart(page, 'ape-02', { quantity: 2 })
     // Compra apenas parte do carrinho? Não: compra tudo; depois um novo item entra e permanece.
     await page.goto('/checkout')
-    await page.getByLabel('CPF').fill('123.456.789-01')
     await page.getByRole('button', { name: 'Conectar carteira' }).click()
     await expect(page.getByTestId('wallet-status')).toContainText('Carteira conectada')
     await page.getByRole('button', { name: 'Revisar pedido' }).click()
     await page.getByRole('button', { name: 'Confirmar compra' }).click()
-    await expect(page.getByTestId('order-title')).toHaveText('Compra confirmada!')
+    await expect(page.getByTestId('order-title')).toHaveText('Seus NFTs agora estão na sua carteira')
     await expect(page.getByTestId('summary-total')).toHaveText('1,0542 ETH')
 
     // O catálogo muda depois da compra.
     await patchEdition(page, 'ape-03', 'standard', { priceEth: '5' })
     await patchEdition(page, 'ape-02', 'standard', { priceEth: '7.5' })
     await page.reload()
-    await expect(page.getByTestId('order-title')).toHaveText('Compra confirmada!')
-    await expect(page.getByTestId('receipt-item').filter({ hasText: 'Macaco Cool #03' })).toContainText('0,89 ETH')
-    await expect(page.getByTestId('receipt-item').filter({ hasText: 'DJ Primata #02' })).toContainText('0,16 ETH')
+    await expect(page.getByTestId('order-title')).toHaveText('Seus NFTs agora estão na sua carteira')
+    await expect(page.getByTestId('receipt-item').filter({ hasText: 'Neon Vessel #003' })).toContainText('0,89 ETH')
+    await expect(page.getByTestId('receipt-item').filter({ hasText: 'Sage Nomad #002' })).toContainText('0,16 ETH')
     await expect(page.getByTestId('summary-total')).toHaveText('1,0542 ETH')
 
     // Lista de pedidos reflete o mesmo snapshot.
@@ -104,12 +109,11 @@ test.describe('Compra completa', () => {
     await login(page, USERS.ana)
     await addToCart(page, 'ape-02')
     await page.goto('/checkout')
-    await page.getByLabel('CPF').fill('12345678901')
     await page.getByRole('button', { name: 'Conectar carteira' }).click()
     await expect(page.getByTestId('wallet-status')).toContainText('Carteira conectada')
     await page.getByRole('button', { name: 'Revisar pedido' }).click()
     await page.getByRole('button', { name: 'Confirmar compra' }).click()
-    await expect(page.getByTestId('order-title')).toHaveText('Compra confirmada!')
+    await expect(page.getByTestId('order-title')).toHaveText('Seus NFTs agora estão na sua carteira')
 
     const { logout } = await import('../support/app')
     await logout(page)

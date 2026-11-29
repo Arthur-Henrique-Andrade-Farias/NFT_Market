@@ -4,31 +4,31 @@ Metas: Performance ≥ 90, Accessibility ≥ 95, Best Practices ≥ 95, SEO ≥ 
 
 | Página | Perfil | Performance | Accessibility | Best Practices | SEO | LCP | CLS | TBT |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| Início | mobile | 94 ✅ | 100 ✅ | 100 ✅ | 100 ✅ | 2947 ms | 0 | 88 ms |
-| Início | desktop | 100 ✅ | 100 ✅ | 100 ✅ | 100 ✅ | 667 ms | 0.009 | 0 ms |
-| Detalhe do NFT | mobile | 91 ✅ | 100 ✅ | 100 ✅ | 100 ✅ | 3403 ms | 0 | 111 ms |
-| Detalhe do NFT | desktop | 100 ✅ | 100 ✅ | 100 ✅ | 100 ✅ | 749 ms | 0 | 0 ms |
+| Início | mobile | 92 ✅ | 100 ✅ | 100 ✅ | 100 ✅ | 3239 ms | 0.001 | 130 ms |
+| Início | desktop | 100 ✅ | 100 ✅ | 100 ✅ | 100 ✅ | 816 ms | 0 | 0 ms |
+| Detalhe do NFT | mobile | 90 ✅ | 100 ✅ | 100 ✅ | 100 ✅ | 3397 ms | 0 | 159 ms |
+| Detalhe do NFT | desktop | 100 ✅ | 100 ✅ | 100 ✅ | 100 ✅ | 747 ms | 0 | 0 ms |
 
 ## Medições individuais
 
 | Página | Perfil | # | Perf. | A11y | BP | SEO | LCP | CLS | TBT |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| Início | mobile | 1 | 96 | 100 | 100 | 100 | 2605 ms | 0 | 88 ms |
-| Início | mobile | 2 | 94 | 100 | 100 | 100 | 2967 ms | 0 | 96 ms |
-| Início | mobile | 3 | 94 | 100 | 100 | 100 | 2947 ms | 0 | 80 ms |
-| Início | desktop | 1 | 100 | 100 | 100 | 100 | 781 ms | 0.009 | 0 ms |
-| Início | desktop | 2 | 100 | 100 | 100 | 100 | 664 ms | 0.009 | 0 ms |
-| Início | desktop | 3 | 100 | 100 | 100 | 100 | 667 ms | 0.009 | 0 ms |
-| Detalhe do NFT | mobile | 1 | 91 | 100 | 100 | 100 | 3406 ms | 0 | 106 ms |
-| Detalhe do NFT | mobile | 2 | 90 | 100 | 100 | 100 | 3403 ms | 0 | 159 ms |
-| Detalhe do NFT | mobile | 3 | 91 | 100 | 100 | 100 | 3397 ms | 0 | 111 ms |
-| Detalhe do NFT | desktop | 1 | 100 | 100 | 100 | 100 | 754 ms | 0 | 0 ms |
-| Detalhe do NFT | desktop | 2 | 100 | 100 | 100 | 100 | 749 ms | 0 | 0 ms |
-| Detalhe do NFT | desktop | 3 | 100 | 100 | 100 | 100 | 746 ms | 0 | 0 ms |
+| Início | mobile | 1 | 94 | 100 | 100 | 100 | 2838 ms | 0.001 | 130 ms |
+| Início | mobile | 2 | 92 | 100 | 100 | 100 | 3252 ms | 0.001 | 133 ms |
+| Início | mobile | 3 | 92 | 100 | 100 | 100 | 3239 ms | 0.001 | 100 ms |
+| Início | desktop | 1 | 100 | 100 | 100 | 100 | 819 ms | 0 | 0 ms |
+| Início | desktop | 2 | 100 | 100 | 100 | 100 | 815 ms | 0 | 0 ms |
+| Início | desktop | 3 | 100 | 100 | 100 | 100 | 816 ms | 0 | 0 ms |
+| Detalhe do NFT | mobile | 1 | 90 | 100 | 100 | 100 | 3397 ms | 0 | 140 ms |
+| Detalhe do NFT | mobile | 2 | 90 | 100 | 100 | 100 | 3397 ms | 0 | 159 ms |
+| Detalhe do NFT | mobile | 3 | 90 | 100 | 100 | 100 | 3400 ms | 0 | 167 ms |
+| Detalhe do NFT | desktop | 1 | 100 | 100 | 100 | 100 | 747 ms | 0 | 0 ms |
+| Detalhe do NFT | desktop | 2 | 99 | 100 | 100 | 100 | 887 ms | 0 | 0 ms |
+| Detalhe do NFT | desktop | 3 | 100 | 100 | 100 | 100 | 744 ms | 0 | 0 ms |
 
 ## Ambiente
 
-- **date**: 2026-11-29T16:58:22.871Z
+- **date**: 2026-11-29T18:00:01.584Z
 - **lighthouse**: 13.6.0
 - **chromeLauncher**: 1.2.3
 - **vite**: 8.4.0

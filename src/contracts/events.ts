@@ -22,6 +22,7 @@ export const nftUpdatedEventSchema = z.object({
   data: z.object({
     name: z.string(),
     priceFromEth: ethSchema,
+    compareAtPriceEth: ethSchema.nullable(),
     available: z.boolean(),
     editions: z.array(editionSchema),
   }),

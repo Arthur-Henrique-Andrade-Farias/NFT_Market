@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import * as api from '@/api'
 import { useAuth } from '@/auth/session-store'
-import { quoteStaleDetailsSchema, type Collector, type CreateOrderInput, type NetworkId, type Order } from '@/contracts'
+import { quoteStaleDetailsSchema, type Collector, type CreateOrderInput, type NetworkId, type Order, type WalletProvider } from '@/contracts'
 import { toApiError } from '@/lib/api-error'
 import { queryKeys } from '@/lib/query-client'
 
@@ -13,11 +13,12 @@ export interface CheckoutDraft {
   collector: Partial<Collector>
   walletId: string | null
   network: NetworkId | null
+  provider: WalletProvider | null
   /** Tentativa de pedido em curso: chave de idempotência + assinatura do conteúdo. */
   attempt: { key: string; signature: string } | null
 }
 
-const EMPTY_DRAFT: CheckoutDraft = { collector: {}, walletId: null, network: null, attempt: null }
+const EMPTY_DRAFT: CheckoutDraft = { collector: {}, walletId: null, network: null, provider: null, attempt: null }
 const draftKey = (userId: string) => `jm:checkout:${userId}`
 
 export function readDraft(userId: string): CheckoutDraft {

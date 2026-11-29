@@ -16,6 +16,22 @@ function openSession(user: UserRecord): Session {
   return { token, expiresAt: new Date(expiresAt).toISOString(), user: toUser(user) }
 }
 
+/** Deriva um nome de usuário único a partir do nome informado no cadastro. */
+function uniqueUsername(name: string): string {
+  const base =
+    name
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '.')
+      .replace(/^\.+|\.+$/g, '')
+      .slice(0, 20) || 'colecionador'
+  let candidate = base.length >= 3 ? base : `${base}.kurio`
+  let suffix = 1
+  while (db().users.some((user) => user.username === candidate)) candidate = `${base}${++suffix}`
+  return candidate
+}
+
 export const authHandlers = [
   endpoint('post', '/auth/signup', null, async ({ request }) => {
     const input = parseBody(signupInputSchema.and(guestCart), await request.json())
@@ -30,8 +46,7 @@ export const authHandlers = [
       id: nextId('user'),
       name: input.name,
       email,
-      bio: '',
-      country: 'Brasil',
+      username: uniqueUsername(input.name),
       avatarUrl: null,
       createdAt: new Date().toISOString(),
       passwordSalt,

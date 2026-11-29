@@ -29,7 +29,7 @@ export interface DbState {
   flags: { driftApplied: boolean; orderTimeoutsUsed: number }
 }
 
-const DB_KEY = 'jm:mock-db:v1'
+const DB_KEY = 'jm:mock-db:v2'
 const SCENARIO_KEY = 'jm:mock-scenario'
 
 let state: DbState | null = null
@@ -57,8 +57,7 @@ async function buildSeed(): Promise<DbState> {
       id: seed.id,
       name: seed.name,
       email: seed.email,
-      bio: seed.bio,
-      country: seed.country,
+      username: seed.username,
       avatarUrl: null,
       createdAt: new Date('2026-01-15T10:00:00.000Z').toISOString(),
       passwordSalt,

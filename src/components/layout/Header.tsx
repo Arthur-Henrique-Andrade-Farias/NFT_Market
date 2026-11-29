@@ -1,26 +1,30 @@
 import { Link, useNavigate, useRouterState } from '@tanstack/react-router'
-import { LogOut, Menu, ShoppingCart, User as UserIcon } from 'lucide-react'
+import { LogIn, LogOut, Menu, Search, ShoppingCart, User as UserIcon } from 'lucide-react'
 import { lazy, Suspense, useRef, useState } from 'react'
-import { toast } from '@/lib/notify'
 import { signOut } from '@/auth/session'
 import { useAuth } from '@/auth/session-store'
 import type { AuthMode } from '@/components/auth/AuthDialog'
 import { Button } from '@/components/ui/button'
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet'
 import { useCart } from '@/features/cart'
+import { toast } from '@/lib/notify'
+import { cn } from '@/lib/utils'
 
 // Formulários de autenticação só são baixados quando o diálogo é aberto.
 const AuthDialog = lazy(() => import('@/components/auth/AuthDialog'))
 
-const NAV = [
-  { to: '/', label: 'Início' },
-  { to: '/favorites', label: 'Favoritos' },
-  { to: '/orders', label: 'Pedidos' },
-  { to: '/account/wallets', label: 'Carteiras' },
-] as const
+const navItem = 'relative flex h-full items-center px-1 text-base tracking-wide transition-colors hover:text-highlight'
+const navActive = 'font-bold text-highlight after:absolute after:inset-x-0 after:bottom-[-1px] after:h-[3px] after:bg-primary'
 
-const linkClass =
-  'rounded-sm px-1 py-2 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground data-[status=active]:text-foreground data-[status=active]:underline data-[status=active]:decoration-primary data-[status=active]:decoration-2 data-[status=active]:underline-offset-8'
+/** Seções editoriais do layout que estão fora do escopo: aparecem, mas não navegam. */
+function UnavailableItem({ children }: { children: string }) {
+  return (
+    <span aria-disabled="true" title="Indisponível nesta demonstração" className="flex h-full cursor-not-allowed items-center px-1 text-base tracking-wide text-subtle">
+      {children}
+      <span className="sr-only"> (indisponível nesta demonstração)</span>
+    </span>
+  )
+}
 
 export function Header() {
   const { status, user } = useAuth()
@@ -33,6 +37,9 @@ export function Header() {
   const entryRef = useRef<HTMLButtonElement>(null)
   const count = cart.data?.summary.itemCount ?? 0
   const onAuthPage = pathname === '/login' || pathname === '/signup'
+  // "Mercado" cobre a jornada de compra: detalhe, carrinho, pagamento e pedidos.
+  const inMarket = /^\/(nft|cart|checkout|orders)/.test(pathname)
+  const isHome = pathname === '/'
 
   const handleLogout = async () => {
     setMenuOpen(false)
@@ -42,8 +49,8 @@ export function Header() {
   }
 
   return (
-    <header className="sticky top-0 z-40 border-b bg-background/95 backdrop-blur">
-      <div className="mx-auto flex h-16 max-w-[1200px] items-center gap-4 px-4 sm:px-6">
+    <header className="sticky top-0 z-40 bg-background/95 backdrop-blur">
+      <div className="mx-auto flex h-[68px] max-w-[1200px] items-center gap-4 border-b border-primary/30 px-4 sm:px-6 xl:mx-auto xl:px-0">
         <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
           <SheetTrigger asChild>
             <Button variant="ghost" size="icon" className="md:hidden" aria-label="Abrir menu">
@@ -55,18 +62,16 @@ export function Header() {
               <SheetTitle>Menu</SheetTitle>
               <SheetDescription>Navegação principal</SheetDescription>
             </SheetHeader>
-            <nav aria-label="Principal (menu)" className="grid gap-1 px-4">
-              {NAV.map((item) => (
-                <Link key={item.to} to={item.to} className={linkClass} onClick={() => setMenuOpen(false)}>
-                  {item.label}
-                </Link>
-              ))}
+            <nav aria-label="Principal (menu)" className="grid gap-4 px-4">
+              <Link to="/" onClick={() => setMenuOpen(false)}>Início</Link>
+              <Link to="/" hash="catalogo" onClick={() => setMenuOpen(false)}>Mercado</Link>
               {status === 'authenticated' ? (
                 <>
-                  <Link to="/account/profile" className={linkClass} onClick={() => setMenuOpen(false)}>
-                    Perfil
-                  </Link>
-                  <Button variant="outline" className="mt-3 justify-start" onClick={handleLogout}>
+                  <Link to="/account/profile" onClick={() => setMenuOpen(false)}>Meu perfil</Link>
+                  <Link to="/account/wallets" onClick={() => setMenuOpen(false)}>Carteiras</Link>
+                  <Link to="/orders" onClick={() => setMenuOpen(false)}>Pedidos</Link>
+                  <Link to="/favorites" onClick={() => setMenuOpen(false)}>Lista de interesse</Link>
+                  <Button variant="outline" className="mt-2 justify-start" onClick={handleLogout}>
                     <LogOut aria-hidden="true" /> Sair
                   </Button>
                 </>
@@ -75,24 +80,32 @@ export function Header() {
           </SheetContent>
         </Sheet>
 
-        <Link to="/" className="font-display text-xl font-bold tracking-[0.2em] text-foreground" aria-label="Jungle — página inicial">
-          JUNGLE
+        <Link to="/" className="text-sm font-bold tracking-[0.12em]" aria-label="Kurio — página inicial">
+          KURIO
         </Link>
 
-        <nav aria-label="Principal" className="mx-auto hidden items-center gap-6 md:flex">
-          {NAV.map((item) => (
-            <Link key={item.to} to={item.to} className={linkClass} activeOptions={{ exact: item.to === '/', includeSearch: false }}>
-              {item.label}
-            </Link>
-          ))}
+        <nav aria-label="Principal" className="mx-auto hidden h-full items-stretch gap-10 md:flex">
+          <Link to="/" className={cn(navItem, isHome && navActive)} aria-current={isHome ? 'page' : undefined}>
+            Início
+          </Link>
+          <Link to="/" hash="catalogo" className={cn(navItem, inMarket && navActive)} aria-current={inMarket ? 'page' : undefined}>
+            Mercado
+          </Link>
+          <UnavailableItem>Criadores</UnavailableItem>
+          <UnavailableItem>Aprenda</UnavailableItem>
         </nav>
 
-        <div className="ml-auto flex items-center gap-2 md:ml-0">
+        <div className="ml-auto flex items-center gap-3 md:ml-0">
+          <Button asChild variant="ghost" size="icon" className="hidden md:inline-flex">
+            <Link to="/" hash="catalogo" aria-label="Buscar NFTs no catálogo">
+              <Search aria-hidden="true" className="size-5" />
+            </Link>
+          </Button>
           <Button asChild variant="ghost" size="icon" className="relative">
             <Link to="/cart" aria-label={`Carrinho, ${count} ${count === 1 ? 'item' : 'itens'}`}>
-              <ShoppingCart aria-hidden="true" />
+              <ShoppingCart aria-hidden="true" className="size-5" />
               {count > 0 ? (
-                <span aria-hidden="true" data-testid="cart-count" className="absolute -top-0.5 -right-0.5 grid min-w-5 place-items-center rounded-full bg-primary px-1 text-xs font-bold text-primary-foreground">
+                <span aria-hidden="true" data-testid="cart-count" className="absolute top-0 right-0 grid min-w-4 place-items-center rounded-full bg-primary px-1 text-[10px] font-bold text-primary-foreground">
                   {count}
                 </span>
               ) : null}
@@ -100,7 +113,7 @@ export function Header() {
           </Button>
           {status === 'authenticated' && user ? (
             <>
-              <Button asChild variant="ghost" className="max-w-40 px-2">
+              <Button asChild variant="ghost" className="max-w-44 px-2">
                 <Link to="/account/profile" aria-label={`Minha conta: ${user.name}`}>
                   {user.avatarUrl ? (
                     <img src={user.avatarUrl} alt="" width={28} height={28} className="size-7 rounded-full object-cover" />
@@ -117,12 +130,12 @@ export function Header() {
           ) : onAuthPage ? null : (
             <>
               {/* Desktop: diálogo sobre a página atual (como no Figma). Mobile: tela cheia em /login. */}
-              <Button ref={entryRef} size="sm" className="hidden md:inline-flex" data-testid="auth-entry" onClick={() => setAuthMode('login')}>
-                Entrar
+              <Button ref={entryRef} className="hidden text-base md:inline-flex" data-testid="auth-entry" onClick={() => setAuthMode('login')}>
+                <LogIn aria-hidden="true" className="size-5" /> Entrar
               </Button>
-              <Button asChild size="sm" className="md:hidden">
+              <Button asChild className="text-base md:hidden">
                 <Link to="/login" search={{ redirect: href }} data-testid="auth-entry">
-                  Entrar
+                  <LogIn aria-hidden="true" className="size-5" /> Entrar
                 </Link>
               </Button>
             </>

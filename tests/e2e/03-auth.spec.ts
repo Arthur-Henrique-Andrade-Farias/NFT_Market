@@ -3,11 +3,11 @@ import { expect, login, logout, mock, test, USERS } from '../support/app'
 test.describe('Conta e sessão', () => {
   test('cadastro cria a conta, autentica e retorna ao fluxo anterior', async ({ page }) => {
     await page.goto('/signup?redirect=%2Fnft%2Fape-03')
-    await page.getByLabel('Nome completo').fill('Carla Dias')
+    await page.getByLabel('Nome de usuário').fill('Carla Dias')
     await page.getByLabel('E-mail').fill('carla@jungle.test')
     await page.getByLabel('Senha', { exact: true }).fill('Senha@789')
     await page.getByLabel('Confirmar senha').fill('Senha@789')
-    await page.getByRole('button', { name: 'Criar conta' }).click()
+    await page.getByRole('button', { name: 'Criar perfil' }).click()
 
     await expect(page).toHaveURL(/\/nft\/ape-03/)
     await expect(page.getByRole('link', { name: 'Minha conta: Carla Dias' })).toBeVisible()
@@ -25,21 +25,21 @@ test.describe('Conta e sessão', () => {
 
   test('cadastro valida campos e trata conflito de e-mail', async ({ page }) => {
     await page.goto('/signup')
-    await page.getByRole('button', { name: 'Criar conta' }).click()
-    await expect(page.getByText('Informe seu nome completo')).toBeVisible()
+    await page.getByRole('button', { name: 'Criar perfil' }).click()
+    await expect(page.getByText('Informe o nome de usuário')).toBeVisible()
     await expect(page.getByText('Informe o e-mail')).toBeVisible()
 
-    await page.getByLabel('Nome completo').fill('Outra Ana')
+    await page.getByLabel('Nome de usuário').fill('Outra Ana')
     await page.getByLabel('E-mail').fill(USERS.ana.email)
     await page.getByLabel('Senha', { exact: true }).fill('curta')
     await page.getByLabel('Confirmar senha').fill('diferente')
-    await page.getByRole('button', { name: 'Criar conta' }).click()
+    await page.getByRole('button', { name: 'Criar perfil' }).click()
     await expect(page.getByText('A senha deve ter pelo menos 8 caracteres')).toBeVisible()
     await expect(page.getByText('As senhas não conferem')).toBeVisible()
 
     await page.getByLabel('Senha', { exact: true }).fill('Senha@789')
     await page.getByLabel('Confirmar senha').fill('Senha@789')
-    await page.getByRole('button', { name: 'Criar conta' }).click()
+    await page.getByRole('button', { name: 'Criar perfil' }).click()
     // Erro 409 da API associado ao campo.
     const email = page.getByLabel('E-mail')
     await expect(page.getByText('Já existe uma conta com este e-mail.')).toBeVisible()
@@ -87,7 +87,7 @@ test.describe('Conta e sessão', () => {
     await expect(page.getByRole('heading', { name: 'Perfil do colecionador' })).toBeVisible()
     await mock(page, 'POST', '/sessions/expire')
 
-    await page.getByLabel('Bio').fill('Nova bio')
+    await page.getByLabel('Nome de exibição').fill('Ana S.')
     await page.getByRole('button', { name: 'Salvar perfil' }).click()
     await expect(page).toHaveURL(/\/login\?redirect=%2Faccount%2Fprofile&reason=expired/)
     await expect(page.getByRole('heading', { name: 'Entrar' })).toBeVisible()
@@ -97,7 +97,7 @@ test.describe('Conta e sessão', () => {
     await login(page, USERS.ana, '/favorites')
     const grid = page.getByTestId('favorites-grid')
     await expect(grid.getByTestId('nft-card')).toHaveCount(3)
-    await expect(grid).toContainText('DJ Primata #02')
+    await expect(grid).toContainText('Sage Nomad #002')
 
     await logout(page)
     // Dados privados saíram do cache: a tela privada exige login de novo.
@@ -106,11 +106,11 @@ test.describe('Conta e sessão', () => {
 
     await login(page, USERS.bruno, '/favorites')
     await expect(grid.getByTestId('nft-card')).toHaveCount(1)
-    await expect(grid).toContainText('Rei da Selva #01')
-    await expect(grid).not.toContainText('DJ Primata #02')
+    await expect(grid).toContainText('Emerald Ape #001')
+    await expect(grid).not.toContainText('Sage Nomad #002')
 
     await page.goto('/account/wallets')
     await expect(page.getByTestId('wallet-primary')).toContainText('Ledger')
-    await expect(page.getByTestId('wallet-primary')).not.toContainText('Cofre principal')
+    await expect(page.getByTestId('wallet-primary')).not.toContainText('Principal')
   })
 })

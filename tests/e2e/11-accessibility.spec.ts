@@ -14,12 +14,12 @@ test.describe('Acessibilidade', () => {
 
     // Edição escolhida só com o teclado (radiogroup com setas).
     // (tecla mantida até o foco mudar, como numa digitação real)
-    await page.getByLabel(/Standard/).focus()
+    await page.getByRole('radio', { name: /^Aberta/ }).focus()
     await page.keyboard.down('ArrowDown')
-    await expect(page.getByLabel(/Gold/)).toBeFocused()
+    await expect(page.getByRole('radio', { name: /^1\/50/ })).toBeFocused()
     await page.keyboard.up('ArrowDown')
     await expect(page).toHaveURL(/edition=gold/)
-    await expect(page.getByLabel(/Gold/)).toBeChecked()
+    await expect(page.getByRole('radio', { name: /^1\/50/ })).toBeChecked()
 
     // Quantidade e adicionar ao carrinho pelo teclado.
     await page.getByRole('button', { name: 'Aumentar quantidade' }).focus()
@@ -35,8 +35,8 @@ test.describe('Acessibilidade', () => {
     test.skip(isMobile(page), 'Foco por teclado é verificado no viewport desktop.')
     await page.goto('/login')
     await page.getByLabel('E-mail').focus()
-    await page.keyboard.press('Tab')
-    await page.keyboard.press('Tab')
+    // E-mail → senha → botão de exibir a senha → Entrar
+    for (let index = 0; index < 3; index++) await page.keyboard.press('Tab')
     const button = page.getByRole('button', { name: 'Entrar' })
     await expect(button).toBeFocused()
     const style = await button.evaluate((element) => {
@@ -104,7 +104,7 @@ test.describe('Acessibilidade', () => {
     await expect(page.getByTestId('catalog-grid').getByTestId('nft-card')).toHaveCount(9)
     const missingAlt = await page.locator('img:not([alt])').count()
     expect(missingAlt).toBe(0)
-    await expect(page.getByRole('img', { name: 'Arte do NFT Macaco Cool #03' }).first()).toBeVisible()
+    await expect(page.getByRole('img', { name: 'Arte do NFT Neon Vessel #003' }).first()).toBeVisible()
     await expect(page.getByRole('banner')).toBeVisible()
     await expect(page.getByRole('main')).toBeVisible()
     await expect(page.getByRole('contentinfo')).toBeVisible()

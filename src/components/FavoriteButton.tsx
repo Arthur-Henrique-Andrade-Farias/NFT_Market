@@ -29,9 +29,9 @@ export function FavoriteButton({ nftId, name, className, withLabel = false }: { 
       aria-pressed={active}
       aria-label={active ? `Remover ${name} dos favoritos` : `Adicionar ${name} aos favoritos`}
       onClick={onClick}
-      className={cn(!withLabel && 'rounded-full bg-background/80 backdrop-blur hover:bg-background', className)}
+      className={cn(!withLabel && 'rounded-full bg-background/85 text-foreground backdrop-blur hover:bg-background', className)}
     >
-      <Heart aria-hidden="true" className={cn(active && 'fill-primary text-primary')} />
+      <Heart aria-hidden="true" className={cn(withLabel && 'text-highlight', active && 'fill-primary text-highlight')} />
       {withLabel ? <span aria-hidden="true">{active ? 'Favoritado' : 'Favoritar'}</span> : null}
     </Button>
   )

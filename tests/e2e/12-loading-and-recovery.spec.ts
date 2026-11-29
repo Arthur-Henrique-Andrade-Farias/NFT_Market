@@ -20,7 +20,7 @@ test.describe('Carregamento, falha e recuperação', () => {
       await page.goto('/nft/ape-03')
       await expect(page.getByTestId('detail-skeleton')).toBeVisible()
       await page.clock.fastForward(3000)
-      await expect(page.getByRole('heading', { level: 1, name: 'Macaco Cool #03' })).toBeVisible()
+      await expect(page.getByRole('heading', { level: 1, name: 'Neon Vessel #003' })).toBeVisible()
 
       await page.goto('/cart')
       await expect(page.getByTestId('summary-skeleton')).toBeVisible()

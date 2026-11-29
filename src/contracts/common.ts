@@ -12,6 +12,7 @@ export const apiErrorCodeSchema = z.enum([
   'FORBIDDEN',
   'NOT_FOUND',
   'EMAIL_TAKEN',
+  'USERNAME_TAKEN',
   'WALLET_CONFLICT',
   'STOCK_CONFLICT',
   'QUOTE_STALE',

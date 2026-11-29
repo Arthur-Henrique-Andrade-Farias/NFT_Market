@@ -1,4 +1,4 @@
-import { nftListQuerySchema, raritySchema, sortSchema, type NftListQuery, type NftSort } from '@/contracts'
+import { catalogTabSchema, listingNetworkSchema, nftListQuerySchema, sortSchema, type CatalogTab, type NftListQuery, type NftSort } from '@/contracts'
 import { fromWei, isEthString, toWei } from '@/lib/eth'
 
 /**
@@ -7,8 +7,9 @@ import { fromWei, isEthString, toWei } from '@/lib/eth'
  */
 export interface HomeSearch {
   q?: string
+  tab?: CatalogTab
   collection?: string
-  rarity?: string
+  network?: string
   min?: string
   max?: string
   available?: boolean
@@ -20,12 +21,14 @@ const text = (value: unknown) => (typeof value === 'string' || typeof value === 
 
 export function validateHomeSearch(search: Record<string, unknown>): HomeSearch {
   const sort = sortSchema.safeParse(search.sort)
+  const tab = catalogTabSchema.safeParse(search.tab)
   const page = Number(search.page)
   const price = (value: unknown) => (isEthString(text(value)) ? fromWei(toWei(text(value))) : undefined)
   return {
     q: text(search.q) || undefined,
+    tab: tab.success && tab.data !== 'all' ? tab.data : undefined,
     collection: text(search.collection) || undefined,
-    rarity: text(search.rarity) || undefined,
+    network: text(search.network) || undefined,
     min: price(search.min),
     max: price(search.max),
     available: search.available === true || search.available === 'true' ? true : undefined,
@@ -40,7 +43,8 @@ export function searchToQuery(search: HomeSearch): NftListQuery {
   return nftListQuerySchema.parse({
     q: search.q ?? '',
     collection: split(search.collection),
-    rarity: split(search.rarity).filter((value) => raritySchema.safeParse(value).success),
+    tab: search.tab ?? 'all',
+    network: split(search.network).filter((value) => listingNetworkSchema.safeParse(value).success),
     minPrice: search.min,
     maxPrice: search.max,
     available: search.available ?? false,
@@ -56,7 +60,7 @@ export function toggleInList(current: string | undefined, value: string): string
 }
 
 export function hasActiveFilters(search: HomeSearch): boolean {
-  return Boolean(search.q || search.collection || search.rarity || search.min || search.max || search.available)
+  return Boolean(search.q || search.collection || search.network || search.min || search.max || search.available)
 }
 
 /** Conversões inteiras ETH <-> mili-ETH para o slider de preço. */

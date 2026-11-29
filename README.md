@@ -1,9 +1,10 @@
-# Jungle NFT Marketplace — solução do desafio frontend
+# Kurio — marketplace de NFTs (solução do desafio frontend)
 
 Marketplace de NFTs em **React + TypeScript**, com TanStack Router, TanStack Query, Axios, Socket.IO, Tailwind CSS, shadcn/ui, MSW, Playwright e Lighthouse. Todo o backend (REST, sessão, carteiras, pagamento e tempo real) é simulado na camada de rede com MSW.
 
 - Enunciado original: [`CHALLENGE.md`](./CHALLENGE.md)
 - Decisões, contratos, cache, tempo real, limitações e desvios do Figma: [`ARCHITECTURE.md`](./ARCHITECTURE.md)
+- Layout: lido do arquivo do Figma (tipografia, cores, textos e as imagens originais dos NFTs)
 - URL pública: _preencher após o deploy_ (ver [Deploy](#deploy))
 
 ## Setup
@@ -33,7 +34,6 @@ Nenhum serviço externo é necessário: a aplicação roda inteira a partir de u
 | `npm run test:update-snapshots` | Regera as baselines de regressão visual |
 | `npm run test:report` | Abre o relatório HTML dos testes |
 | `npm run lighthouse` | Auditoria Lighthouse (rode `npm run build` antes) |
-| `npm run generate:art` | Regera a arte SVG dos NFTs e a tabela de traits |
 
 ## Variáveis de ambiente
 
@@ -125,7 +125,7 @@ npm run test:report      # relatório HTML em playwright-report/
 
 | Spec | Cobertura |
 | --- | --- |
-| `01-catalog` | Busca, filtros combinados, ordenação, paginação, histórico, vazio, fora de ordem, erro 500, rota inexistente |
+| `01-catalog` | Busca, filtros combinados (coleção e rede), abas, ordenação, paginação, histórico, vazio, fora de ordem, erro 500, rota inexistente |
 | `02-detail` | Acesso direto, NFT inexistente, edição indisponível, esgotado, limite de quantidade |
 | `03-auth` | Cadastro, conflito, login, expiração (relógio e em chamada), logout, troca de usuário |
 | `04-favorites` | Persistência, falha de mutation com rollback e recuperação |
@@ -152,12 +152,12 @@ Resultado versionado (mediana de 3 medições — detalhes e ambiente em [`light
 
 | Página | Perfil | Performance | Accessibility | Best Practices | SEO | LCP | CLS | TBT |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| Início | mobile | 94 | 100 | 100 | 100 | 2947 ms | 0 | 88 ms |
-| Início | desktop | 100 | 100 | 100 | 100 | 667 ms | 0,009 | 0 ms |
-| Detalhe do NFT | mobile | 91 | 100 | 100 | 100 | 3403 ms | 0 | 111 ms |
-| Detalhe do NFT | desktop | 100 | 100 | 100 | 100 | 749 ms | 0 | 0 ms |
+| Início | mobile | 92 | 100 | 100 | 100 | 3239 ms | 0,001 | 130 ms |
+| Início | desktop | 100 | 100 | 100 | 100 | 816 ms | 0 | 0 ms |
+| Detalhe do NFT | mobile | 90 | 100 | 100 | 100 | 3397 ms | 0 | 159 ms |
+| Detalhe do NFT | desktop | 100 | 100 | 100 | 100 | 747 ms | 0 | 0 ms |
 
-As 16 metas foram atingidas. O detalhe em mobile passa com margem pequena (medições: 91, 90 e 91); a análise do que limita esse número está em [`ARCHITECTURE.md`](./ARCHITECTURE.md#performance).
+As 16 metas foram atingidas. O detalhe em mobile passa exatamente no limite (três medições em 90); a análise do que limita esse número está em [`ARCHITECTURE.md`](./ARCHITECTURE.md#performance).
 
 ## Deploy
 

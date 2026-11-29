@@ -31,7 +31,7 @@ export function RootLayout() {
         Pular para o conteúdo
       </a>
       <Header />
-      <main id="conteudo" ref={mainRef} tabIndex={-1} className="mx-auto min-h-dvh w-full max-w-[1200px] flex-1 px-4 py-6 outline-none sm:px-6 sm:py-8">
+      <main id="conteudo" ref={mainRef} tabIndex={-1} className="mx-auto min-h-dvh w-full max-w-[1200px] flex-1 px-4 py-6 outline-none sm:px-6 sm:py-8 xl:px-0">
         <Outlet />
       </main>
       <Footer />

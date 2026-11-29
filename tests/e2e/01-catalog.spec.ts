@@ -9,64 +9,84 @@ test.describe('Catálogo', () => {
   test('busca, filtros combinados, ordenação, paginação e restauração pelo histórico', async ({ page }) => {
     await page.goto('/')
     const grid = page.getByTestId('catalog-grid')
+    const cards = grid.getByTestId('nft-card')
     await expect(page.getByTestId('result-count')).toHaveText('36 NFTs encontrados')
-    await expect(grid.getByTestId('nft-card')).toHaveCount(9)
+    await expect(cards).toHaveCount(9)
 
     // Paginação compõe a URL.
     await page.getByRole('button', { name: 'Página 2' }).click()
     await expect(page).toHaveURL(/page=2/)
     await expect(page.getByRole('button', { name: 'Página 2' })).toHaveAttribute('aria-current', 'page')
-    await expect(grid.getByTestId('nft-card').first()).toContainText('#10')
+    await expect(cards.first()).toContainText('#010')
 
-    // Filtros combináveis; mudar filtro reinicia a paginação.
+    // Filtro de coleção; mudar filtro reinicia a paginação.
     let filters = await openFilters(page)
-    await filters.getByLabel('Jungle Kings').check()
-    await expect(page).toHaveURL(/collection=jungle-kings/)
-    await expect(page).not.toHaveURL(/page=/)
-    await filters.getByLabel('Comum').check()
+    await filters.getByRole('checkbox', { name: /Arte digital/ }).check()
     await closeFilters(page)
-    await expect(page).toHaveURL(/rarity=common/)
-    await expect(page.getByTestId('result-count')).toHaveText('6 NFTs encontrados')
-    for (const card of await grid.getByTestId('nft-card').all()) {
-      await expect(card).toContainText('Jungle Kings · Comum')
-    }
+    await expect(page).toHaveURL(/collection=arte-digital/)
+    await expect(page).not.toHaveURL(/page=/)
+    await expect(page.getByTestId('result-count')).toHaveText('4 NFTs encontrados')
 
     // Ordenação.
     await page.getByRole('combobox', { name: 'Ordenar por' }).click()
     await page.getByRole('option', { name: 'Maior preço' }).click()
     await expect(page).toHaveURL(/sort=price-desc/)
     await expect.poll(async () => prices(page)).toEqual([...(await prices(page))].sort((a, b) => b - a))
-    expect((await prices(page)).length).toBe(6)
+    expect((await prices(page)).length).toBe(4)
+
+    // Filtros combináveis: coleção + rede.
+    filters = await openFilters(page)
+    await filters.getByRole('checkbox', { name: /Ethereum/ }).check()
+    await closeFilters(page)
+    await expect(page).toHaveURL(/network=ethereum/)
+    await expect(page.getByTestId('result-count')).toHaveText('2 NFTs encontrados')
+    await expect(cards).toHaveCount(2)
 
     // Busca (com debounce) combinada aos filtros.
-    await page.getByRole('searchbox', { name: 'Buscar NFTs' }).fill('macaco')
-    await expect(page).toHaveURL(/q=macaco/)
-    await expect(page.getByTestId('result-count')).toHaveText(/NFTs? encontrados?/)
-    for (const card of await grid.getByTestId('nft-card').all()) {
-      await expect(card).toContainText(/Macaco Cool/)
-    }
+    await page.getByRole('searchbox', { name: 'Buscar NFTs' }).filter({ visible: true }).fill('emerald')
+    await expect(page).toHaveURL(/q=emerald/)
+    await expect(page.getByTestId('result-count')).toHaveText('1 NFT encontrado')
+    await expect(cards).toHaveCount(1)
+    await expect(cards.first()).toContainText('Emerald Ape #001')
 
     // Refresh preserva tudo.
     await page.reload()
-    await expect(page.getByRole('searchbox', { name: 'Buscar NFTs' })).toHaveValue('macaco')
+    await expect(page.getByRole('searchbox', { name: 'Buscar NFTs' }).filter({ visible: true })).toHaveValue('emerald')
     await expect(page.getByRole('combobox', { name: 'Ordenar por' })).toContainText('Maior preço')
     filters = await openFilters(page)
-    await expect(filters.getByLabel('Jungle Kings')).toBeChecked()
-    await expect(filters.getByLabel('Comum')).toBeChecked()
+    await expect(filters.getByRole('checkbox', { name: /Arte digital/ })).toBeChecked()
+    await expect(filters.getByRole('checkbox', { name: /Ethereum/ })).toBeChecked()
     await closeFilters(page)
+    await expect(cards).toHaveCount(1)
 
-    // Histórico: voltar desfaz a ordenação (a busca usa replace) e depois os filtros.
+    // Histórico: voltar desfaz a rede (a busca usa replace), depois a ordenação e a coleção.
+    await page.goBack()
+    await expect(page).not.toHaveURL(/network=/)
+    await expect(page.getByTestId('result-count')).toHaveText('4 NFTs encontrados')
     await page.goBack()
     await expect(page).not.toHaveURL(/sort=/)
-    await expect(page.getByRole('combobox', { name: 'Ordenar por' })).toContainText('Mais recentes')
-    await page.goBack()
-    await expect(page).not.toHaveURL(/rarity=/)
-    await expect(page.getByTestId('result-count')).toHaveText('9 NFTs encontrados')
+    await expect(page.getByRole('combobox', { name: 'Ordenar por' })).toContainText('Listados recentemente')
     await page.goBack()
     await expect(page).toHaveURL(/page=2/)
-    await expect(grid.getByTestId('nft-card').first()).toContainText('#10')
+    await expect(cards.first()).toContainText('#010')
     await page.goForward()
-    await expect(page).toHaveURL(/collection=jungle-kings/)
+    await expect(page).toHaveURL(/collection=arte-digital/)
+  })
+
+  test('abas do catálogo filtram lançamentos e tendências', async ({ page }) => {
+    await page.goto('/')
+    await expect(page.getByTestId('result-count')).toHaveText('36 NFTs encontrados')
+    await page.getByRole('button', { name: 'Novos lançamentos' }).click()
+    await expect(page).toHaveURL(/tab=new/)
+    await expect(page.getByTestId('result-count')).toHaveText('12 NFTs encontrados')
+    await page.getByRole('button', { name: 'Em alta' }).click()
+    await expect(page).toHaveURL(/tab=trending/)
+    await expect(page.getByRole('button', { name: 'Em alta' })).toHaveAttribute('aria-pressed', 'true')
+    await expect(page.getByTestId('result-count')).toHaveText('12 NFTs encontrados')
+    await page.reload()
+    await expect(page.getByRole('button', { name: 'Em alta' })).toHaveAttribute('aria-pressed', 'true')
+    await page.getByRole('button', { name: 'Todos os NFTs' }).click()
+    await expect(page).not.toHaveURL(/tab=/)
   })
 
   test('filtro de disponibilidade e navegação para o detalhe', async ({ page }) => {
@@ -78,15 +98,15 @@ test.describe('Catálogo', () => {
     await expect(page.getByTestId('result-count')).toHaveText('35 NFTs encontrados')
     await expect(page.getByTestId('catalog-grid').getByText('Esgotado')).toHaveCount(0)
 
-    await page.getByTestId('catalog-grid').getByRole('link', { name: 'Macaco Cool #03' }).click()
+    await page.getByTestId('catalog-grid').getByRole('link', { name: 'Neon Vessel #003' }).click()
     await expect(page).toHaveURL(/\/nft\/ape-03/)
-    await expect(page.getByRole('heading', { level: 1, name: 'Macaco Cool #03' })).toBeVisible()
+    await expect(page.getByRole('heading', { level: 1, name: 'Neon Vessel #003' })).toBeVisible()
   })
 
   test('resultado vazio por busca e limpeza dos filtros', async ({ page }) => {
     await page.goto('/?q=inexistente-xyz')
     await expect(page.getByRole('heading', { name: 'Nenhum NFT encontrado' })).toBeVisible()
-    await page.getByRole('button', { name: 'Limpar filtros' }).last().click()
+    await page.getByRole('button', { name: 'Limpar filtros' }).first().click()
     await expect(page.getByTestId('result-count')).toHaveText('36 NFTs encontrados')
     await expect(page).toHaveURL(/\/$/)
   })
@@ -104,17 +124,17 @@ test.describe('Catálogo', () => {
     test.use({ scenario: 'out-of-order' })
     test('a resposta lenta de uma busca antiga não sobrescreve a busca atual', async ({ page }) => {
       // Navegações sucessivas: a 1ª consulta é a mais lenta e chega por último.
-      await page.goto('/?q=dj')
-      await page.getByRole('searchbox', { name: 'Buscar NFTs' }).fill('rei')
-      await expect(page).toHaveURL(/q=rei/)
+      await page.goto('/?q=golden')
+      await page.getByRole('searchbox', { name: 'Buscar NFTs' }).filter({ visible: true }).fill('emerald')
+      await expect(page).toHaveURL(/q=emerald/)
       const grid = page.getByTestId('catalog-grid')
-      await expect(grid.getByTestId('nft-card').first()).toContainText('Rei da Selva')
+      await expect(grid.getByTestId('nft-card').first()).toContainText('Emerald Ape')
       // Espera além da latência máxima: a resposta de "dj" já chegou e foi descartada.
       await page.waitForTimeout(3000)
       for (const card of await grid.getByTestId('nft-card').all()) {
-        await expect(card).toContainText('Rei da Selva')
+        await expect(card).toContainText('Emerald Ape')
       }
-      await expect(page.getByRole('searchbox', { name: 'Buscar NFTs' })).toHaveValue('rei')
+      await expect(page.getByRole('searchbox', { name: 'Buscar NFTs' }).filter({ visible: true })).toHaveValue('emerald')
     })
   })
 

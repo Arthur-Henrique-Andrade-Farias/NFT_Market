@@ -7,32 +7,38 @@ test.describe('Perfil e carteiras', () => {
   test('edição de perfil persiste e trata erros de validação e conflito', async ({ page }) => {
     await login(page, USERS.ana, '/account/profile')
     const profile = page.getByRole('region', { name: 'Dados do colecionador' })
+    await expect(profile.getByLabel('Nome de usuário')).toHaveValue('ana.souza')
 
-    await profile.getByLabel('Nome completo').fill('An')
+    await profile.getByLabel('Nome de exibição').fill('An')
+    await profile.getByLabel('Nome de usuário').fill('Ana Souza')
     await profile.getByRole('button', { name: 'Salvar perfil' }).click()
-    await expect(profile.getByText('Informe seu nome completo')).toBeVisible()
+    await expect(profile.getByText('Informe o nome de exibição')).toBeVisible()
+    await expect(profile.getByText('Use letras minúsculas, números, ponto, hífen ou sublinhado')).toBeVisible()
 
-    // Conflito devolvido pela API (e-mail do Bruno).
-    await profile.getByLabel('Nome completo').fill('Ana Souza Lima')
+    // Conflitos devolvidos pela API (e-mail e nome de usuário do Bruno).
+    await profile.getByLabel('Nome de exibição').fill('Ana Souza Lima')
+    await profile.getByLabel('Nome de usuário').fill('bruno.lima')
+    await profile.getByRole('button', { name: 'Salvar perfil' }).click()
+    await expect(profile.getByText('Este nome de usuário já está em uso.')).toBeVisible()
+    await profile.getByLabel('Nome de usuário').fill('ana.lima')
     await profile.getByLabel('E-mail').fill(USERS.bruno.email)
     await profile.getByRole('button', { name: 'Salvar perfil' }).click()
     await expect(profile.getByText('Este e-mail já está em uso.')).toBeVisible()
     await expect(profile.getByLabel('E-mail')).toHaveAttribute('aria-invalid', 'true')
 
     await profile.getByLabel('E-mail').fill('ana.lima@jungle.test')
-    await profile.getByLabel('Bio').fill('Colecionadora de lendários.')
     await profile.getByRole('button', { name: 'Salvar perfil' }).click()
     await expect(page.getByRole('link', { name: 'Minha conta: Ana Souza Lima' })).toBeVisible()
 
     await page.reload()
-    await expect(profile.getByLabel('Nome completo')).toHaveValue('Ana Souza Lima')
+    await expect(profile.getByLabel('Nome de exibição')).toHaveValue('Ana Souza Lima')
+    await expect(profile.getByLabel('Nome de usuário')).toHaveValue('ana.lima')
     await expect(profile.getByLabel('E-mail')).toHaveValue('ana.lima@jungle.test')
-    await expect(profile.getByLabel('Bio')).toHaveValue('Colecionadora de lendários.')
   })
 
   test('avatar: validação do arquivo, envio, persistência e remoção', async ({ page }) => {
     await login(page, USERS.ana, '/account/profile')
-    await expect(page.getByTestId('avatar-initials')).toHaveText('AS')
+    await expect(page.getByTestId('avatar-initials')).toContainText('AS')
     const input = page.locator('#avatar-file')
 
     await input.setInputFiles({ name: 'doc.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4') })
@@ -82,7 +88,7 @@ test.describe('Perfil e carteiras', () => {
   test('carteiras: cadastro da secundária e edição da principal com validação', async ({ page }) => {
     await login(page, USERS.bruno, '/account/wallets')
     const secondary = page.getByTestId('wallet-secondary')
-    await expect(secondary).toContainText('Nenhuma carteira cadastrada.')
+    await expect(secondary).toContainText('Você ainda não adicionou uma carteira secundária.')
 
     await secondary.getByRole('button', { name: 'Cadastrar carteira secundária' }).click()
     const dialog = page.getByRole('dialog', { name: 'Cadastrar carteira secundária' })
@@ -91,13 +97,13 @@ test.describe('Perfil e carteiras', () => {
     await expect(dialog.getByText('Endereço deve começar com 0x e ter 40 caracteres hexadecimais')).toBeVisible()
 
     // Endereço já usado por outro usuário: conflito 409 da API.
-    await dialog.getByLabel('Apelido').fill('Hot wallet')
-    await dialog.getByLabel('Endereço').fill('0xA11ce00000000000000000000000000000000001')
+    await dialog.getByLabel('Apelido da carteira').fill('Hot wallet')
+    await dialog.getByLabel('Endereço da carteira').fill('0xA11ce00000000000000000000000000000000002')
     await dialog.getByRole('button', { name: 'Salvar carteira' }).click()
     await expect(dialog.getByText('Este endereço já está cadastrado.')).toBeVisible()
 
-    await dialog.getByLabel('Endereço').fill('0xB0b0000000000000000000000000000000000002')
-    await dialog.getByRole('combobox', { name: 'Rede padrão' }).click()
+    await dialog.getByLabel('Endereço da carteira').fill('0xB0b0000000000000000000000000000000000002')
+    await dialog.getByRole('combobox', { name: 'Rede' }).click()
     await page.getByRole('option', { name: 'Base' }).click()
     await dialog.getByRole('button', { name: 'Salvar carteira' }).click()
     await expect(dialog).toBeHidden()
@@ -108,8 +114,8 @@ test.describe('Perfil e carteiras', () => {
     const primary = page.getByTestId('wallet-primary')
     await primary.getByRole('button', { name: 'Editar carteira principal' }).click()
     const edit = page.getByRole('dialog', { name: 'Editar carteira principal' })
-    await expect(edit.getByLabel('Apelido')).toHaveValue('Ledger')
-    await edit.getByLabel('Apelido').fill('Ledger Nano')
+    await expect(edit.getByLabel('Apelido da carteira')).toHaveValue('Ledger')
+    await edit.getByLabel('Apelido da carteira').fill('Ledger Nano')
     await edit.getByRole('button', { name: 'Salvar carteira' }).click()
     await expect(primary).toContainText('Ledger Nano')
 

@@ -9,14 +9,14 @@ test.describe('Tempo real: preço e disponibilidade (nft.updated)', () => {
     await patchEdition(page, 'ape-03', 'standard', { priceEth: '0.5' })
     await expect(card.getByTestId('nft-price')).toContainText('0,50 ETH')
 
-    await card.getByRole('link', { name: 'Macaco Cool #03' }).click()
+    await card.getByRole('link', { name: 'Neon Vessel #003' }).click()
     await expect(page.getByTestId('detail-price')).toHaveText('0,50 ETH')
     await expectRealtimeConnected(page)
     await patchEdition(page, 'ape-03', 'standard', { priceEth: '0.75', stock: 2 })
     await expect(page.getByTestId('detail-price')).toHaveText('0,75 ETH')
     await expect(page.getByTestId('edition-standard-info')).toHaveText('0,75 ETH · 2 disponíveis')
     await patchEdition(page, 'ape-03', 'standard', { stock: 0 })
-    await expect(page.getByTestId('edition-standard-info')).toHaveText('Esgotada')
+    await expect(page.getByRole('radio', { name: 'Aberta — esgotada' })).toBeDisabled()
   })
 
   test('carrinho aberto informa a alteração e atualiza o resumo', async ({ page }) => {
@@ -26,7 +26,7 @@ test.describe('Tempo real: preço e disponibilidade (nft.updated)', () => {
     await expect(page.getByTestId('summary-subtotal')).toHaveText('1,78 ETH')
 
     await patchEdition(page, 'ape-03', 'standard', { priceEth: '1' })
-    const message = 'O preço de Macaco Cool #03 (Standard) mudou para 1,00 ETH.'
+    const message = 'O preço de Neon Vessel #003 (Aberta) mudou para 1,00 ETH.'
     await expect(toasts(page).filter({ hasText: message })).toBeVisible()
     await expect(page.getByTestId('live-region')).toContainText(message)
     await expect(page.getByTestId('cart-unit-price')).toHaveText('1,00 ETH')
@@ -35,9 +35,9 @@ test.describe('Tempo real: preço e disponibilidade (nft.updated)', () => {
 
     // Disponibilidade: fica indisponível e o checkout é bloqueado.
     await patchEdition(page, 'ape-03', 'standard', { stock: 0 })
-    await expect(toasts(page).filter({ hasText: 'Macaco Cool #03 (Standard) ficou indisponível.' })).toBeVisible()
+    await expect(toasts(page).filter({ hasText: 'Neon Vessel #003 (Aberta) ficou indisponível.' })).toBeVisible()
     await expect(page.getByTestId('cart-item')).toContainText('Indisponível')
-    await expect(page.getByRole('button', { name: 'Finalizar compra' })).toBeDisabled()
+    await expect(page.getByRole('button', { name: 'Conectar e finalizar' })).toBeDisabled()
   })
 
   test('checkout impede confirmar com cotação desatualizada e exige nova confirmação', async ({ page }) => {
@@ -57,7 +57,7 @@ test.describe('Tempo real: preço e disponibilidade (nft.updated)', () => {
 
     await page.getByRole('button', { name: 'Aceitar novos valores' }).click()
     await page.getByRole('button', { name: 'Confirmar compra' }).click()
-    await expect(page.getByTestId('order-title')).toHaveText('Compra confirmada!')
+    await expect(page.getByTestId('order-title')).toHaveText('Seus NFTs agora estão na sua carteira')
     await expect(page.getByTestId('summary-total')).toHaveText('2,0042 ETH')
   })
 

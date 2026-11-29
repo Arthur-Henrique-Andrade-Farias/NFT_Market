@@ -64,9 +64,9 @@ export async function login(page: Page, user: { email: string; password: string;
 export async function logout(page: Page) {
   if (isMobile(page)) {
     await page.getByRole('button', { name: 'Abrir menu' }).click()
-    await page.getByRole('dialog').getByRole('button', { name: 'Sair' }).click()
+    await page.getByRole('dialog').getByRole('button', { name: 'Sair', exact: true }).click()
   } else {
-    await page.getByRole('button', { name: 'Sair' }).click()
+    await page.getByRole('button', { name: 'Sair', exact: true }).click()
   }
   // Botão (desktop) ou link (mobile) "Entrar" do cabeçalho.
   await expect(page.getByTestId('auth-entry').filter({ visible: true })).toHaveCount(1)
@@ -103,8 +103,7 @@ export async function closeFilters(page: Page) {
 /** Preenche o checkout e chega à etapa de revisão. */
 export async function goToReview(page: Page) {
   await page.goto('/checkout')
-  await expect(page.getByRole('heading', { name: 'Pagamento' })).toBeVisible()
-  await page.getByLabel('CPF').fill('12345678901')
+  await expect(page.getByRole('heading', { level: 1, name: 'Pagamento' })).toBeVisible()
   // A conexão simulada fica registrada na API: só conecta se ainda não estiver conectada.
   const status = page.getByTestId('wallet-status')
   await expect(status).toBeVisible()
@@ -114,7 +113,7 @@ export async function goToReview(page: Page) {
   await expect(status).toContainText('Carteira conectada')
   await expect(page.getByTestId('summary-total')).toBeVisible()
   await page.getByRole('button', { name: 'Revisar pedido' }).click()
-  await expect(page.getByRole('heading', { name: '3. Revisão do pedido' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Revisão do pedido' })).toBeVisible()
 }
 
 export async function orderCount(page: Page): Promise<number> {

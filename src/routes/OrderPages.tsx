@@ -1,5 +1,5 @@
 import { Link, useParams } from '@tanstack/react-router'
-import { CircleCheck, CircleX, Copy, Loader } from 'lucide-react'
+import { CircleX, Copy, Loader, X } from 'lucide-react'
 import { toast } from '@/lib/notify'
 import { NftCard, NftCardSkeleton } from '@/components/NftCard'
 import { PricingSummary, PricingSummarySkeleton } from '@/components/PricingSummary'
@@ -7,7 +7,7 @@ import { EmptyState, ErrorState, RefreshingBadge } from '@/components/states'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
-import { NETWORKS, type Order, type OrderStatus } from '@/contracts'
+import { NETWORKS, WALLET_PROVIDER_LABEL, type Order, type OrderStatus } from '@/contracts'
 import { useFavorites } from '@/features/catalog'
 import { useOrder, useOrders } from '@/features/orders'
 import { toApiError } from '@/lib/api-error'
@@ -27,40 +27,48 @@ function StatusBadge({ status }: { status: OrderStatus }) {
 
 const formatDate = (iso: string) => new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'short' }).format(new Date(iso))
 
+const shortHash = (hash: string) => `${hash.slice(0, 6)}…${hash.slice(-4)}`
+const formatDay = (iso: string) => new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: 'short', year: 'numeric' }).format(new Date(iso))
+
 function Receipt({ order }: { order: Order }) {
   return (
-    <>
-      <table className="w-full text-left text-sm">
+    <div className="grid gap-3 px-6 sm:px-11">
+      <h2 className="text-[15px]">Detalhes da transação</h2>
+      <table className="w-full text-left">
         <caption className="sr-only">Itens do pedido</caption>
-        <thead className="text-xs text-muted-foreground">
-          <tr>
-            <th scope="col" className="pb-2 font-medium">Item</th>
-            <th scope="col" className="pb-2 text-right font-medium">Qtd.</th>
-            <th scope="col" className="pb-2 text-right font-medium">Valor</th>
+        <thead>
+          <tr className="border-b border-primary/30 text-base">
+            <th scope="col" className="pb-2 font-bold">NFTs</th>
+            <th scope="col" className="pb-2 text-center font-bold">Edições</th>
+            <th scope="col" className="pb-2 text-right font-bold">Subtotal</th>
           </tr>
         </thead>
         <tbody>
           {order.items.map((item) => (
-            <tr key={item.id} className="border-t" data-testid="receipt-item">
+            <tr key={item.id} data-testid="receipt-item">
               <td className="py-2">
                 <div className="flex items-center gap-3">
-                  <img src={item.image} alt="" width={600} height={600} className="size-10 rounded object-cover" />
+                  <img src={item.image.small} alt="" width={480} height={480} className="size-[65px] rounded-md object-cover" />
                   <div>
-                    <p className="font-medium">{item.name}</p>
-                    <p className="text-xs text-muted-foreground">
-                      {item.editionName} · {formatEth(item.unitPriceEth)}
+                    <p className="font-bold">{item.name}</p>
+                    <p className="text-sm text-subtle">
+                      ID do token: {item.tokenId} · {item.editionName} · {formatEth(item.unitPriceEth)}
                     </p>
                   </div>
                 </div>
               </td>
-              <td className="py-2 text-right tabular-nums">{item.quantity}</td>
-              <td className="py-2 text-right tabular-nums">{formatEth(item.lineTotalEth)}</td>
+              <td className="py-2 text-center text-sm whitespace-nowrap text-muted-foreground tabular-nums">
+                (x {item.quantity})
+              </td>
+              <td className="py-2 text-right text-lg font-bold whitespace-nowrap text-highlight tabular-nums">{formatEth(item.lineTotalEth)}</td>
             </tr>
           ))}
         </tbody>
       </table>
-      <PricingSummary summary={order.summary} coupon={order.coupon} />
-    </>
+      <div className="border-b border-primary/30 pb-3 sm:pl-[30%]">
+        <PricingSummary summary={order.summary} coupon={order.coupon} />
+      </div>
+    </div>
   )
 }
 
@@ -71,10 +79,11 @@ export function OrderPage() {
 
   if (order.isPending) {
     return (
-      <div className="mx-auto grid max-w-xl gap-4 rounded-xl bg-card p-6" aria-busy="true" aria-label="Carregando pedido">
-        <Skeleton className="mx-auto size-14 rounded-full" />
-        <Skeleton className="mx-auto h-8 w-2/3" />
-        <Skeleton className="h-32 w-full" />
+      <div className="mx-auto grid max-w-[578px] gap-4 bg-card p-6" aria-busy="true" aria-label="Carregando pedido">
+        <Skeleton className="mx-auto size-20" />
+        <Skeleton className="mx-auto h-7 w-2/3" />
+        <Skeleton className="h-14 w-full" />
+        <Skeleton className="h-40 w-full" />
         <PricingSummarySkeleton />
       </div>
     )
@@ -98,6 +107,7 @@ export function OrderPage() {
   }
 
   const data = order.data
+  const networkLabel = NETWORKS[data.network].label
   const copyHash = async () => {
     if (!data.txHash) return
     try {
@@ -109,72 +119,97 @@ export function OrderPage() {
   }
 
   return (
-    <article className="mx-auto grid max-w-xl gap-5 rounded-xl border-y-4 border-primary bg-card p-6" data-testid="order-view" data-order-id={data.id}>
-      <header className="grid justify-items-center gap-2 text-center">
+    <article className="relative mx-auto grid max-w-[578px] gap-6 border-b-[10px] border-primary bg-card pt-6 pb-10 md:mt-16" data-testid="order-view" data-order-id={data.id}>
+      <Link to="/" aria-label="Fechar e voltar ao início" className="absolute top-4 right-4 grid size-8 place-items-center text-highlight">
+        <X aria-hidden="true" className="size-5" />
+      </Link>
+      <header className="grid justify-items-center gap-3 px-6 text-center">
         {data.status === 'confirmed' ? (
-          <CircleCheck aria-hidden="true" className="size-14 text-success" />
+          <img src="/thank-you.svg" alt="" width={80} height={80} />
         ) : data.status === 'declined' ? (
-          <CircleX aria-hidden="true" className="size-14 text-destructive" />
+          <CircleX aria-hidden="true" className="size-16 text-destructive" />
         ) : (
-          <Loader aria-hidden="true" className="size-14 animate-spin text-primary" />
+          <Loader aria-hidden="true" className="size-16 animate-spin text-highlight" />
         )}
-        <h1 className="text-2xl" data-testid="order-title">
-          {data.status === 'confirmed' ? 'Compra confirmada!' : data.status === 'declined' ? 'Pagamento recusado' : 'Pagamento em processamento'}
+        <h1 className="text-base tracking-wide text-muted-foreground" data-testid="order-title">
+          {data.status === 'confirmed' ? 'Seus NFTs agora estão na sua carteira' : data.status === 'declined' ? 'Pagamento recusado' : 'Pagamento em processamento'}
         </h1>
-        <div className="flex items-center gap-2">
-          <p className="text-sm text-muted-foreground">Pedido {data.id}</p>
+        <div className="flex flex-wrap items-center justify-center gap-2">
+          <p className="text-sm text-subtle">Pedido {data.id}</p>
           <StatusBadge status={data.status} />
           <RefreshingBadge active={order.isFetching} />
         </div>
-        <p className="text-sm text-muted-foreground" role="status">
-          {data.status === 'pending'
-            ? 'Aguardando a confirmação da rede simulada. Você pode sair desta página: o pedido continua sendo acompanhado.'
-            : data.status === 'declined'
-              ? `${data.declineReason ?? 'O pagamento não foi aprovado.'} Nenhum valor foi cobrado e seus itens continuam no carrinho.`
-              : `Confirmado em ${formatDate(data.updatedAt)}.`}
-        </p>
+        {data.status !== 'confirmed' ? (
+          <p className="text-sm leading-6 text-muted-foreground" role="status">
+            {data.status === 'pending'
+              ? 'Aguardando a confirmação da rede simulada. Você pode sair desta página: o pedido continua sendo acompanhado.'
+              : `${data.declineReason ?? 'O pagamento não foi aprovado.'} Nenhum valor foi cobrado e seus itens continuam no carrinho.`}
+          </p>
+        ) : null}
       </header>
 
-      {data.status === 'confirmed' && data.txHash ? (
-        <section aria-label="Transação" className="grid gap-1 rounded-md bg-background/60 p-3 text-sm">
-          <p className="text-xs text-muted-foreground">Transação (simulada) · {NETWORKS[data.network].label}</p>
-          <div className="flex items-center gap-2">
-            <code className="min-w-0 flex-1 truncate font-mono text-xs" data-testid="tx-hash">{data.txHash}</code>
-            <Button variant="ghost" size="icon-sm" aria-label="Copiar hash da transação" onClick={copyHash}>
-              <Copy aria-hidden="true" />
-            </Button>
-          </div>
-          <p className="text-xs break-all text-muted-foreground">Explorador simulado (não navegável): {data.explorerUrl}</p>
-        </section>
-      ) : null}
-
-      <dl className="grid gap-3 text-sm sm:grid-cols-2">
-        <div>
-          <dt className="text-xs text-muted-foreground">Colecionador</dt>
-          <dd>{data.collector.fullName}</dd>
+      <dl className="grid grid-cols-2 gap-y-3 border-y border-primary px-6 py-4 text-sm sm:grid-cols-[1.35fr_1fr_1fr_1fr] sm:px-9">
+        <div className="sm:pr-3">
+          <dt className="font-bold text-muted-foreground">ID da transação</dt>
+          <dd className="text-muted-foreground">
+            {data.txHash ? (
+              <>
+                <span title={data.txHash}>{shortHash(data.txHash)}</span>
+                <span className="sr-only" data-testid="tx-hash">{data.txHash}</span>
+              </>
+            ) : (
+              '—'
+            )}
+          </dd>
         </div>
-        <div>
-          <dt className="text-xs text-muted-foreground">Carteira</dt>
-          <dd>{data.wallet.label}</dd>
-          <dd className="font-mono text-xs break-all text-muted-foreground">{data.wallet.address}</dd>
+        <div className="sm:border-l sm:border-primary sm:px-3">
+          <dt className="text-muted-foreground">Data</dt>
+          <dd className="text-muted-foreground">{formatDay(data.updatedAt)}</dd>
+        </div>
+        <div className="sm:border-l sm:border-primary sm:px-3">
+          <dt className="text-muted-foreground">Total</dt>
+          <dd className="text-muted-foreground tabular-nums">{formatEth(data.summary.totalEth)}</dd>
+        </div>
+        <div className="sm:border-l sm:border-primary sm:pl-3">
+          <dt className="font-bold text-muted-foreground">Carteira</dt>
+          <dd className="text-muted-foreground">
+            {WALLET_PROVIDER_LABEL[data.wallet.provider]}
+            <span className="sr-only">
+              {' '}— {data.wallet.label}, {data.wallet.address}
+            </span>
+          </dd>
         </div>
       </dl>
 
       <Receipt order={data} />
 
-      <div className="flex flex-wrap justify-center gap-3">
-        {data.status === 'declined' ? (
-          <Button asChild>
-            <Link to="/cart">Voltar ao carrinho</Link>
+      <div className="grid justify-items-center gap-5 px-6 sm:px-11">
+        {data.status === 'confirmed' ? (
+          <>
+            <p className="text-center text-sm leading-6 tracking-wide text-muted-foreground">
+              Transação confirmada na {networkLabel}. A propriedade foi transferida para sua carteira conectada e registrada na rede.
+            </p>
+            {/* O explorador é simulado: o botão copia o hash em vez de abrir um site externo. */}
+            <Button className="h-12 px-4 text-base" onClick={copyHash}>
+              <Copy aria-hidden="true" /> Copiar hash da transação
+            </Button>
+            <p className="text-center text-xs break-all text-subtle">Explorador simulado (não navegável): {data.explorerUrl}</p>
+          </>
+        ) : null}
+        <div className="flex flex-wrap justify-center gap-3">
+          {data.status === 'declined' ? (
+            <Button asChild>
+              <Link to="/cart">Voltar ao carrinho</Link>
+            </Button>
+          ) : (
+            <Button asChild variant="outline" className="border-primary">
+              <Link to="/">Continuar comprando</Link>
+            </Button>
+          )}
+          <Button asChild variant="outline" className="border-primary">
+            <Link to="/orders">Meus pedidos</Link>
           </Button>
-        ) : (
-          <Button asChild>
-            <Link to="/">Continuar comprando</Link>
-          </Button>
-        )}
-        <Button asChild variant="outline">
-          <Link to="/orders">Meus pedidos</Link>
-        </Button>
+        </div>
       </div>
     </article>
   )
@@ -186,7 +221,7 @@ export function OrdersPage() {
   return (
     <>
       <div className="mb-6 flex items-center gap-3">
-        <h1 className="text-3xl">Meus pedidos</h1>
+        <h1 className="text-2xl">Meus pedidos</h1>
         <RefreshingBadge active={orders.isFetching && !orders.isPending} />
       </div>
       {orders.isPending ? (
@@ -209,9 +244,9 @@ export function OrdersPage() {
       ) : (
         <ul className="grid gap-3" aria-label="Pedidos">
           {orders.data.map((order) => (
-            <li key={order.id} className="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-card p-4" data-testid="order-row">
+            <li key={order.id} className="flex flex-wrap items-center justify-between gap-3 bg-card p-4" data-testid="order-row">
               <div>
-                <h2 className="font-sans text-base font-semibold tracking-normal">
+                <h2 className="text-base">
                   <Link to="/orders/$orderId" params={{ orderId: order.id }} className="underline-offset-4 hover:underline">
                     Pedido {order.id}
                   </Link>
@@ -233,11 +268,11 @@ export function OrdersPage() {
 }
 
 export function FavoritesPage() {
-  useTitle('Favoritos')
+  useTitle('Lista de interesse')
   const favorites = useFavorites()
   return (
     <>
-      <h1 className="mb-6 text-3xl">Favoritos</h1>
+      <h1 className="mb-6 text-2xl">Lista de interesse</h1>
       {favorites.isPending ? (
         <div className="grid grid-cols-2 gap-4 sm:gap-6 md:grid-cols-4" aria-busy="true" aria-label="Carregando favoritos">
           {Array.from({ length: 4 }, (_, index) => (

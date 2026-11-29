@@ -7,7 +7,16 @@ import { addToCart, expect, login, test, USERS } from '../support/app'
  */
 async function stable(page: import('@playwright/test').Page) {
   await page.evaluate(() => document.fonts.ready)
-  await page.waitForFunction(() => Array.from(document.images).every((image) => image.complete))
+  // Percorre a página para disparar as imagens com loading="lazy" e volta ao topo.
+  await page.evaluate(async () => {
+    for (let y = 0; y < document.documentElement.scrollHeight; y += 600) {
+      window.scrollTo(0, y)
+      await new Promise((resolve) => setTimeout(resolve, 60))
+    }
+    window.scrollTo(0, 0)
+  })
+  // Só imagens renderizadas: as de blocos ocultos neste viewport (loading="lazy") nunca carregam.
+  await page.waitForFunction(() => Array.from(document.images).every((image) => image.offsetParent === null || image.complete))
   await expect(page.locator('.skeleton')).toHaveCount(0)
 }
 
@@ -28,7 +37,7 @@ test.describe('Regressão visual', () => {
 
   test('detalhe do NFT', async ({ page }) => {
     await page.goto('/nft/ape-03')
-    await expect(page.getByRole('heading', { level: 1, name: 'Macaco Cool #03' })).toBeVisible()
+    await expect(page.getByRole('heading', { level: 1, name: 'Neon Vessel #003' })).toBeVisible()
     await stable(page)
     await expect(page).toHaveScreenshot('detalhe.png', options(page))
   })
@@ -38,7 +47,7 @@ test.describe('Regressão visual', () => {
     await addToCart(page, 'ape-09')
     await page.goto('/cart')
     await expect(page.getByTestId('cart-item')).toHaveCount(2)
-    await page.getByLabel('Cupom de desconto').fill('APE10')
+    await page.getByLabel('Código promocional').fill('APE10')
     await page.getByRole('button', { name: 'Aplicar' }).click()
     await expect(page.getByTestId('coupon-applied')).toBeVisible()
     await stable(page)

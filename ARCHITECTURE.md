@@ -16,7 +16,7 @@ src/
   components/    UI compartilhada; components/ui são os componentes shadcn/ui adaptados
   mocks/         MSW: handlers REST, servidor Socket.IO, "banco", fixtures, cenários, Mock Lab
 tests/           Playwright (e2e + regressão visual)
-scripts/         Geração da arte, servidor estático e auditoria Lighthouse
+scripts/         Servidor estático e auditoria Lighthouse
 lighthouse/      Configuração e relatórios da auditoria
 ```
 
@@ -68,7 +68,7 @@ Envelope único: `{ "error": { "code", "message", "fields?", "details?" } }`.
 | 403 | `FORBIDDEN` | Recurso de outro usuário (pedido, carteira) |
 | 403 | `WALLET_REJECTED` | Conexão recusada na carteira simulada |
 | 404 | `NOT_FOUND` | NFT, edição, item, pedido ou carteira inexistente |
-| 409 | `EMAIL_TAKEN`, `WALLET_CONFLICT` | Conflito de cadastro (com `fields`) |
+| 409 | `EMAIL_TAKEN`, `USERNAME_TAKEN`, `WALLET_CONFLICT` | Conflito de cadastro (com `fields`) |
 | 409 | `STOCK_CONFLICT` | Disponibilidade insuficiente (`details.maxQuantity` ou `details.quote`) |
 | 409 | `QUOTE_STALE` | Cotação enviada não é mais a atual (`details.quote` traz a nova) |
 | 409 | `IDEMPOTENCY_CONFLICT` | Mesma chave com conteúdo diferente |
@@ -90,14 +90,14 @@ Base: `VITE_API_BASE_URL` (`/api`). Cabeçalhos: `Authorization: Bearer <token>`
 | | `POST /auth/login` | Corpo: e-mail, senha, `guestCartId`. Une o carrinho do visitante ao do usuário |
 | | `GET /auth/session` | Recupera a sessão do token |
 | | `POST /auth/logout` | 204 |
-| NFTs | `GET /nfts` | `q`, `collection` e `rarity` (listas separadas por vírgula), `minPrice`, `maxPrice`, `available`, `featured`, `sort`, `page`, `pageSize`. Resposta: itens, paginação, **eco da consulta aplicada** e facetas |
+| NFTs | `GET /nfts` | `q`, `tab` (`all`/`new`/`trending`), `collection` e `network` (listas separadas por vírgula), `minPrice`, `maxPrice`, `available`, `featured`, `sort`, `page`, `pageSize`. Resposta: itens, paginação, **eco da consulta aplicada** e facetas |
 | | `GET /nfts/:id` | Detalhe com galeria, atributos e edições |
 | Favoritos | `GET /favorites`, `PUT /favorites/:nftId`, `DELETE /favorites/:nftId` | Sempre devolvem `{ ids, items }` |
 | Carrinho | `GET /cart` | Itens precificados, cupom, resumo e pendências |
 | | `POST /cart/items`, `PATCH /cart/items/:itemId`, `DELETE /cart/items/:itemId` | `itemId` = `nftId:editionId`. Devolvem o carrinho recalculado |
 | | `PUT /cart/coupon`, `DELETE /cart/coupon` | Aplicar/remover cupom |
 | Cotação | `POST /quotes` | Corpo: `network`. Valida cupom e disponibilidade; devolve descontos, taxa, total e `fingerprint` |
-| Pedidos | `POST /orders` | Cabeçalho **`Idempotency-Key`** obrigatório. Corpo: `quoteFingerprint`, `network`, `walletId`, `collector` |
+| Pedidos | `POST /orders` | Cabeçalho **`Idempotency-Key`** obrigatório. Corpo: `quoteFingerprint`, `network`, `walletId`, `walletProvider`, `collector` |
 | | `GET /orders`, `GET /orders/:id` | Estado e recibo |
 | Perfil | `PUT /profile`, `PUT /profile/avatar`, `PUT /profile/password` | Dados, avatar (data URL até 512 KB) e senha |
 | Carteiras | `GET /wallets`, `POST /wallets`, `PUT /wallets/:id` | Uma principal e uma secundária por usuário |
@@ -117,7 +117,7 @@ Envelope comum — identidade estável, recurso afetado e versão:
 
 | Evento | `data` | Destino |
 | --- | --- | --- |
-| `nft.updated` | `name`, `priceFromEth`, `available`, `editions[]` | Todos os sockets |
+| `nft.updated` | `name`, `priceFromEth`, `compareAtPriceEth`, `available`, `editions[]` | Todos os sockets |
 | `order.updated` | `userId`, `status` | Apenas sockets vinculados ao dono do pedido |
 
 Cliente → servidor: `session.bind { token }` e `session.unbind` vinculam o socket à sessão; o servidor responde `session.bound`.
@@ -191,7 +191,7 @@ Invalidação após mutations e eventos:
 - **REST**: handlers MSW no service worker. O wrapper `endpoint()` aplica o cenário ativo a cada requisição: indisponibilidade de rede, latência, falhas HTTP injetadas e conversão de erros de negócio no envelope.
 - **Estado**: "banco" em memória persistido em `localStorage` (`src/mocks/db.ts`). `resetDb()` restaura integralmente o seed.
 - **Cenários**: presets determinísticos em `src/mocks/scenarios.ts`. A latência variável usa PRNG com seed; a "fora de ordem" decresce a cada chamada.
-- **Fixtures**: 36 NFTs em 4 coleções e 4 raridades, com edições, estoques e preços variados; 2 usuários; 3 cupons.
+- **Fixtures**: 36 NFTs em 9 coleções, 3 redes e 4 raridades, com edições (Aberta, 1/50, 1/10, 1/1), estoques, preços e ofertas variados; 2 usuários; 3 cupons.
 - **Consistência REST ↔ eventos**: toda alteração de edição passa por `updateEdition()`, que incrementa a versão e publica `nft.updated`; a liquidação de pedido publica `order.updated`.
 
 ### Transporte Socket.IO e limitações
@@ -219,28 +219,45 @@ Sobre cookies: o alias de `tldts` (ver Performance) simplifica a checagem de dom
 
 ### Decisões de UX
 
-- Login e cadastro existem de duas formas, com os mesmos formulários: no **desktop**, o botão "Entrar" do cabeçalho abre um **diálogo sobre a página atual** (como nos frames) e o usuário continua onde estava; no **mobile**, são telas cheias (`/login`, `/signup`), também como nos frames. As rotas são ainda o destino dos redirecionamentos de fluxos privados, o que garante acesso direto, refresh e retorno ao destino original.
-- Em telas pequenas há uma **barra de atalhos fixa** no rodapé (início, favoritos, carrinho, conta), como no frame mobile; o menu lateral continua disponível para pedidos, carteiras e sair.
-- O checkout é uma página com três blocos (dados, carteira e rede, revisão) e o resumo do pedido ao lado, como no frame.
+- Login e cadastro existem de duas formas, com os mesmos formulários: no **desktop**, o botão "Entrar" do cabeçalho abre um **diálogo sobre a página atual** com as abas "Entrar | Criar conta" (como nos frames) e o usuário continua onde estava; no **mobile**, são telas cheias (`/login`, `/signup`). As rotas são ainda o destino dos redirecionamentos de fluxos privados, o que garante acesso direto, refresh e retorno ao destino original.
+- Em telas pequenas há uma **barra de atalhos fixa** no rodapé (início, favoritos, carrinho, conta); o menu lateral continua disponível para pedidos, carteiras e sair.
+- O pagamento é uma página com o perfil do colecionador e a carteira à esquerda e, à direita, os NFTs, os valores, o aplicativo de carteira e o botão — como no frame —, com uma etapa de revisão antes de confirmar.
 - Links do rodapé para páginas fora do escopo (suporte, ofertas, downloads…) são texto, e a newsletter fica desabilitada com aviso: nada fora do escopo aparenta funcionar.
 - O explorador de blocos é exibido como texto "simulado (não navegável)".
 
-## Desvios do Figma e substituição de assets
+## Fidelidade ao Figma, desvios e assets
 
-**Limitação importante:** o arquivo do Figma só pôde ser consultado pela miniatura pública (800×745 px de todo o canvas). O acesso automatizado ao editor é bloqueado e a API exige token. Com isso foi possível reproduzir composição, hierarquia, paleta e estrutura das telas, mas **não** medidas exatas, textos, tipografia nem exportar assets. Antes da entrega, vale abrir o Figma e ajustar os pontos abaixo.
+O layout foi lido pela **API oficial do Figma** (estrutura dos 15 frames, textos, tipografia, cores, raios e imagens). O que veio diretamente do arquivo:
 
-| Item | Situação |
+| Item | Origem |
 | --- | --- |
-| Imagens dos NFTs | **Substituídas.** Não foi possível exportar os assets; a coleção é gerada por `scripts/generate-nft-art.mjs` (SVG, retratos de primatas com moldura clara, na mesma linguagem do layout) |
-| Tipografia | **Estimada.** Títulos em Pixelify Sans e texto em Inter, servidas localmente via `@fontsource-variable` |
-| Cores | Amostradas da miniatura (fundo marrom-escuro, superfícies marrons, destaque laranja). Tokens em `src/styles.css` |
-| Textos | Escritos para esta entrega (só o título do hero era legível na miniatura) |
-| Espaçamentos e tamanhos | Aproximados pela proporção da miniatura |
-| Login/cadastro | Diálogo no desktop e tela cheia no mobile, como nos frames; quando o login vem de um redirecionamento de tela privada no desktop, é exibido como página (cartão com o visual do diálogo) |
-| Navegação mobile | Barra inferior de atalhos reproduzida; ícones e rótulos estimados |
-| Telas sem frame mobile (perfil, carteiras, confirmação) | Derivadas do padrão visual das demais |
+| Tipografia | Roboto Mono (400/500/700), servida localmente via `@fontsource-variable/roboto-mono` |
+| Cores | Tokens em `src/styles.css`: fundo `#140d0a`, superfícies `#241612`/`#2f1d15`, faixa `#38220f`, destaque `#d28a4c` (preenchimento) e `#e89b55` (texto), texto `#f5f1eb`, secundário `#cfb28c`/`#b39463`, bordas `#3f2319` |
+| Imagens dos NFTs | As quatro artes originais do arquivo, convertidas para WebP em 480/720/960 px (`public/nfts`) e servidas com `srcset` |
+| Ícone da confirmação | Vetor "thank you" exportado do arquivo (`public/thank-you.svg`) |
+| Marca, navegação e textos | Kurio; Início / Mercado / Criadores / Aprenda; textos de hero, banners, rodapé, formulários e confirmação |
+| Estrutura das telas | Início, detalhe, carrinho, pagamento, confirmação, login/cadastro (diálogo no desktop, tela cheia no mobile), perfil e carteiras |
 
-Ajuste de acessibilidade em relação ao layout: textos secundários e bordas usam tons um pouco mais claros que os amostrados para garantir contraste AA sobre o fundo escuro.
+Desvios conscientes (todos por requisito do enunciado, acessibilidade ou escopo):
+
+| Item | Desvio e motivo |
+| --- | --- |
+| Galeria do detalhe | O arquivo traz uma única arte por NFT (as 4 miniaturas são iguais). Para a galeria ser funcional, as miniaturas são recortes da mesma arte (retrato, close, figurino, espelhado) |
+| Catálogo | Além do layout, há campo de busca no desktop, contagem de resultados, "Limpar filtros" e "Somente disponíveis" — exigidos pelo enunciado (busca e filtros na URL). As contagens das coleções refletem as fixtures (36 NFTs), não os números ilustrativos do frame |
+| Filtros | As linhas de "Coleções" e "Rede" têm a aparência do layout, mas são checkboxes (filtros combináveis) e mostram um "✓" quando ativas, para o estado não depender só de cor |
+| Selos de raridade no card | Aparecem em todos os tamanhos de tela (no arquivo, só no frame mobile) |
+| Criadores, Aprenda, Diário da Cunhagem, rodapé, newsletter, login social, itens "Atividade/Ofertas/Arquivos baixados/Suporte" | Fora do escopo: aparecem como no layout, mas desabilitados ou como texto ("Em breve", "indisponível nesta demonstração"), sem aparentar sucesso |
+| "Compartilhar" e aba "Avaliações" no detalhe | Fora do escopo; não foram incluídos. A nota e a contagem de avaliações são exibidas |
+| Pagamento | O frame tem campos redundantes para uma simulação (ENS, "nome do perfil", "usar outra carteira"). Foram mantidos nome de exibição, nome de usuário, e-mail, código de indicação e observação; a carteira vem das cadastradas (como no frame mobile), com rede e aplicativo de carteira. Há uma etapa de **revisão** antes de confirmar, exigida pelo enunciado |
+| Confirmação | "Ver no Etherscan" virou "Copiar hash da transação", com o endereço do explorador como texto: o explorador é simulado e não deve parecer navegável. Também mostra número e status do pedido |
+| Carteiras | O frame edita em formulário na própria página; aqui cadastro e edição abrem em diálogo, com os mesmos campos essenciais (apelido, rede, endereço) |
+| Perfil | Sem "Nome ENS" e "Apelido da carteira" (não se aplicam ao perfil nesta simulação); perfil e senha são salvos por botões separados |
+| Menu "Meu perfil" | Inclui "Pedidos" (necessário para recuperar pedidos pendentes), que não existe no frame |
+| Cabeçalho autenticado | O frame só mostra o estado "Entrar"; autenticado, exibe o nome (link para o perfil) e "Sair" |
+| Mobile | Os frames mobile têm cabeçalho próprio por tela (busca no topo, botão voltar). Foi mantido um cabeçalho único responsivo com menu, mais a barra inferior de atalhos, a busca com botão de filtros e as telas cheias de login/cadastro. O botão central flutuante da barra não foi reproduzido |
+| Logotipos de redes sociais e Google/Facebook | Substituídos por glifos/texto (o pacote de ícones usado não inclui marcas) |
+
+Ajustes de acessibilidade em relação ao layout: campos de login/cadastro mantêm rótulo para leitores de tela (o layout só tem placeholder); foco visível em todos os controles; `prefers-reduced-motion` respeitado.
 
 ## Performance
 
@@ -254,14 +271,14 @@ Medidas em [`lighthouse/reports/summary.md`](./lighthouse/reports/summary.md). O
 - `min-height` no conteúdo e skeletons dimensionados: CLS ≈ 0;
 - bundle dos mocks reduzido de ~176 kB para ~61 kB (gzip): o MSW depende de `tough-cookie`, que importa `tldts` com a lista pública de sufixos inteira só para validar domínios de cookies. Como a aplicação não usa cookies, `tldts` é trocado por um substituto de poucas linhas via alias do Vite (`src/mocks/shims/tldts.ts`). Vale para o build entregue, não só para a auditoria.
 
-### O que limita a Performance do detalhe em mobile (91, meta ≥ 90)
+### O que limita a Performance do detalhe em mobile (90, meta ≥ 90)
 
-Todas as metas foram atingidas, mas esta com margem pequena (medições: 91, 90 e 91), então fica registrado o que a limita:
+Todas as metas foram atingidas, mas esta **exatamente no limite** (três medições em 90), então fica registrado o que a limita:
 
-- O maior elemento da tela (imagem da galeria) depende dos dados do NFT. No perfil mobile simulado (CPU 4× mais lenta, Slow 4G), antes dele o navegador precisa baixar e executar o bundle da aplicação (~147 kB gzip) e a camada de mocks (~61 kB gzip), registrar o service worker e só então chamar a API. Isso resulta em LCP ≈ 3,4 s com TBT ≈ 110 ms.
+- O maior elemento da tela (imagem da galeria) depende dos dados do NFT. No perfil mobile simulado (CPU 4× mais lenta, Slow 4G), antes dele o navegador precisa baixar e executar o bundle da aplicação (~143 kB gzip) e a camada de mocks (~61 kB gzip), registrar o service worker e só então chamar a API e baixar a imagem. Isso resulta em LCP ≈ 3,4 s com TBT ≈ 160 ms.
 - Antes da redução do bundle dos mocks, a mesma página media 88.
 - O LCP observado sem throttling fica em torno de 0,2–0,3 s; os 3,4 s são a estimativa do modelo de throttling simulado.
-- A Início tem mais folga (94) porque seu maior elemento (hero) é estático e pinta antes de os mocks carregarem.
+- A Início tem mais folga (92) porque seu maior elemento (hero) é estático e pinta antes de os mocks carregarem.
 - Com uma API real, a camada de mocks sai inteira do caminho crítico.
 
 A auditoria usa `scripts/serve.mjs`, um servidor estático com brotli/gzip e cache imutável em `/assets`, equivalente ao comportamento de Vercel, Netlify e Cloudflare Pages. Nenhuma funcionalidade, imagem ou fonte é removida para a auditoria.
@@ -269,7 +286,6 @@ A auditoria usa `scripts/serve.mjs`, um servidor estático com brotli/gzip e cac
 ## Limitações conhecidas
 
 - Deploy não realizado nesta entrega (depende de conta do candidato); a configuração está pronta (`vercel.json`, `public/_redirects`).
-- Fidelidade visual limitada pela falta de acesso ao Figma (seção anterior).
 - Baselines visuais geradas em Linux/Chromium; outro sistema operacional exige regerá-las.
 - Mocks por aba: o estado REST é compartilhado entre abas (localStorage), mas os eventos Socket.IO não.
 - O avatar é guardado como data URL no "banco" simulado (limite de 512 KB).

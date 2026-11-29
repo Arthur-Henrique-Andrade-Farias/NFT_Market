@@ -7,11 +7,13 @@ import {
   type Edition,
   type NetworkId,
   type NftDetail,
+  type NftImage,
   type NftSummary,
   type Order,
   type Quote,
   type User,
   type Wallet,
+  type WalletProvider,
 } from '@/contracts'
 import { addEth, compareEth, mulEth, percentOfEth, subEth, toWei, fromWei } from '@/lib/eth'
 import { commit, db, getScenario, nextEventId, nextId, publishEvent, type OrderRecord } from './db'
@@ -45,6 +47,10 @@ export function isEditionBuyable(edition: Edition): boolean {
   return edition.available && edition.stock > 0
 }
 
+export function artImage(art: string, view = 0): NftImage {
+  return { small: `${art}-${view}-480.webp`, medium: `${art}-${view}-720.webp`, large: `${art}-${view}-960.webp` }
+}
+
 export function toSummary(nft: NftRecord): NftSummary {
   const buyable = nft.editions.filter(isEditionBuyable)
   const reference = buyable.length > 0 ? buyable : nft.editions
@@ -52,10 +58,14 @@ export function toSummary(nft: NftRecord): NftSummary {
   return {
     id: nft.id,
     name: nft.name,
+    tokenId: nft.tokenId,
     collection: nft.collection,
+    network: nft.network,
     rarity: nft.rarity,
-    image: `${nft.art}-0.svg`,
+    image: artImage(nft.art),
     priceFromEth,
+    // O preço anterior só faz sentido enquanto for maior que o preço atual.
+    compareAtPriceEth: nft.compareAtPriceEth && compareEth(nft.compareAtPriceEth, priceFromEth) > 0 ? nft.compareAtPriceEth : null,
     available: buyable.length > 0,
     featured: nft.featured,
     createdAt: nft.createdAt,
@@ -63,14 +73,19 @@ export function toSummary(nft: NftRecord): NftSummary {
   }
 }
 
-const GALLERY_ALT = ['retrato', 'close do rosto', 'versão com fundo escuro', 'versão monocromática']
+const GALLERY_ALT = ['retrato', 'close do rosto', 'detalhe do figurino', 'retrato espelhado']
 
 export function toDetail(nft: NftRecord): NftDetail {
   return {
     ...toSummary(nft),
+    summary: nft.summary,
     description: nft.description,
     creator: nft.creator,
-    gallery: GALLERY_ALT.map((alt, view) => ({ src: `${nft.art}-${view}.svg`, alt: `${nft.name} — ${alt}` })),
+    series: nft.series,
+    royaltyPercent: nft.royaltyPercent,
+    contractAddress: nft.contractAddress,
+    rating: nft.rating,
+    gallery: GALLERY_ALT.map((alt, view) => ({ image: artImage(nft.art, view), alt: `${nft.name} — ${alt}` })),
     attributes: nft.attributes,
     editions: nft.editions,
   }
@@ -97,7 +112,13 @@ export function updateEdition(nftId: string, editionId: string, patch: Partial<P
     resource: { type: 'nft', id: nft.id },
     version: nft.version,
     occurredAt: new Date().toISOString(),
-    data: { name: nft.name, priceFromEth: summary.priceFromEth, available: summary.available, editions: nft.editions },
+    data: {
+      name: nft.name,
+      priceFromEth: summary.priceFromEth,
+      compareAtPriceEth: summary.compareAtPriceEth,
+      available: summary.available,
+      editions: nft.editions,
+    },
   })
   commit()
   return nft
@@ -182,7 +203,8 @@ function priceCart(key: string, network: NetworkId): PricedCart {
       editionId: edition.id,
       name: nft.name,
       editionName: edition.name,
-      image: `${nft.art}-0.svg`,
+      tokenId: nft.tokenId,
+      image: artImage(nft.art),
       unitPriceEth: edition.priceEth,
       quantity: line.quantity,
       maxQuantity,
@@ -293,7 +315,7 @@ export function toOrder(record: OrderRecord): Order {
   return order
 }
 
-export function createOrder(userId: string, quote: Quote, wallet: WalletRecord, collector: Order['collector']): OrderRecord {
+export function createOrder(userId: string, quote: Quote, wallet: WalletRecord, provider: WalletProvider, collector: Order['collector']): OrderRecord {
   const current = db()
   const scenario = getScenario()
   current.counters.order += 1
@@ -306,7 +328,7 @@ export function createOrder(userId: string, quote: Quote, wallet: WalletRecord, 
     coupon: quote.coupon,
     summary: quote.summary,
     network: quote.network,
-    wallet: { id: wallet.id, label: wallet.label, address: wallet.address },
+    wallet: { id: wallet.id, label: wallet.label, address: wallet.address, provider },
     collector,
     txHash: null,
     explorerUrl: null,

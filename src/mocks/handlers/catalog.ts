@@ -1,5 +1,5 @@
 import { HttpResponse } from 'msw'
-import { nftListQuerySchema, raritySchema, type NftListQuery, type NftListResponse, type Rarity } from '@/contracts'
+import { catalogTabSchema, listingNetworkSchema, nftListQuerySchema, type ListingNetwork, type NftListQuery, type NftListResponse } from '@/contracts'
 import { compareEth, isEthString } from '@/lib/eth'
 import { commit, db, getScenario } from '../db'
 import { ApiFailure, findNft, toDetail, toSummary } from '../domain'
@@ -19,7 +19,8 @@ function parseQuery(url: URL): NftListQuery {
   return nftListQuerySchema.parse({
     q: params.get('q') ?? '',
     collection: list(params.get('collection')),
-    rarity: list(params.get('rarity')).filter((value) => raritySchema.safeParse(value).success),
+    tab: catalogTabSchema.safeParse(params.get('tab')).data ?? 'all',
+    network: list(params.get('network')).filter((value) => listingNetworkSchema.safeParse(value).success),
     minPrice: price('minPrice'),
     maxPrice: price('maxPrice'),
     available: params.get('available') === 'true',
@@ -33,24 +34,29 @@ function parseQuery(url: URL): NftListQuery {
 export const catalogHandlers = [
   endpoint('get', '/nfts', 'nfts.list', ({ request }) => {
     const query = parseQuery(new URL(request.url))
-    const all = getScenario().emptyCatalog ? [] : db().nfts.map(toSummary)
+    const records = getScenario().emptyCatalog ? [] : db().nfts
+    // "Novos lançamentos": os 12 mais recentes; "Em alta": marcados como tendência.
+    const newest = new Set([...records].sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, 12).map((nft) => nft.id))
+    const trending = new Set(records.filter((nft) => nft.trending).map((nft) => nft.id))
+    const all = records.map(toSummary)
     const term = query.q.trim().toLowerCase()
 
-    const matchesText = (item: (typeof all)[number]) =>
+    type Item = (typeof all)[number]
+    const matchesText = (item: Item) =>
       !term || item.name.toLowerCase().includes(term) || item.collection.name.toLowerCase().includes(term)
-    const matchesPrice = (item: (typeof all)[number]) =>
+    const matchesPrice = (item: Item) =>
       (!query.minPrice || compareEth(item.priceFromEth, query.minPrice) >= 0) &&
       (!query.maxPrice || compareEth(item.priceFromEth, query.maxPrice) <= 0)
-    const matchesAvailability = (item: (typeof all)[number]) =>
-      (!query.available || item.available) && (!query.featured || item.featured)
+    const matchesFlags = (item: Item) =>
+      (!query.available || item.available) &&
+      (!query.featured || item.featured) &&
+      (query.tab === 'all' || (query.tab === 'new' ? newest.has(item.id) : trending.has(item.id)))
+    const inCollections = (item: Item) => query.collection.length === 0 || query.collection.includes(item.collection.id)
+    const inNetworks = (item: Item) => query.network.length === 0 || query.network.includes(item.network)
 
-    // Base das facetas: busca + preço + disponibilidade, sem os próprios filtros de faceta.
-    const facetBase = all.filter((item) => matchesText(item) && matchesPrice(item) && matchesAvailability(item))
-    const filtered = facetBase.filter(
-      (item) =>
-        (query.collection.length === 0 || query.collection.includes(item.collection.id)) &&
-        (query.rarity.length === 0 || query.rarity.includes(item.rarity)),
-    )
+    // Base das facetas: busca + preço + aba, sem os próprios filtros de faceta.
+    const facetBase = all.filter((item) => matchesText(item) && matchesPrice(item) && matchesFlags(item))
+    const filtered = facetBase.filter((item) => inCollections(item) && inNetworks(item))
 
     const sorted = [...filtered].sort((a, b) => {
       switch (query.sort) {
@@ -68,7 +74,7 @@ export const catalogHandlers = [
     const totalPages = Math.max(1, Math.ceil(sorted.length / query.pageSize))
     const start = (query.page - 1) * query.pageSize
     const prices = all.map((item) => item.priceFromEth).sort(compareEth)
-    const rarities: Rarity[] = ['common', 'rare', 'epic', 'legendary']
+    const networks: ListingNetwork[] = ['ethereum', 'polygon', 'solana']
     const body: NftListResponse = {
       items: sorted.slice(start, start + query.pageSize),
       page: query.page,
@@ -79,16 +85,9 @@ export const catalogHandlers = [
       facets: {
         collections: COLLECTIONS.map((collection) => ({
           ...collection,
-          count: facetBase.filter(
-            (item) => item.collection.id === collection.id && (query.rarity.length === 0 || query.rarity.includes(item.rarity)),
-          ).length,
+          count: facetBase.filter((item) => item.collection.id === collection.id && inNetworks(item)).length,
         })),
-        rarities: rarities.map((id) => ({
-          id,
-          count: facetBase.filter(
-            (item) => item.rarity === id && (query.collection.length === 0 || query.collection.includes(item.collection.id)),
-          ).length,
-        })),
+        networks: networks.map((id) => ({ id, count: facetBase.filter((item) => item.network === id && inCollections(item)).length })),
         priceRange: { min: prices[0] ?? '0', max: prices.at(-1) ?? '0' },
       },
     }

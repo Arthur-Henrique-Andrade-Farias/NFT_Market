@@ -25,7 +25,13 @@ type Guard = ReturnType<typeof createEventGuard>
 
 function patchSummary<T extends NftSummary>(item: T, event: NftUpdatedEvent): T {
   if (item.id !== event.resource.id || item.version >= event.version) return item
-  return { ...item, priceFromEth: event.data.priceFromEth, available: event.data.available, version: event.version }
+  return {
+    ...item,
+    priceFromEth: event.data.priceFromEth,
+    compareAtPriceEth: event.data.compareAtPriceEth,
+    available: event.data.available,
+    version: event.version,
+  }
 }
 
 function applyNftUpdated(queryClient: QueryClient, guard: Guard, raw: unknown): void {

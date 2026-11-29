@@ -41,6 +41,9 @@ export const accountHandlers = [
     if (db().users.some((candidate) => candidate.id !== user.id && candidate.email === email)) {
       throw new ApiFailure(409, 'EMAIL_TAKEN', 'Este e-mail já está em uso.', { email: 'Este e-mail já está em uso.' })
     }
+    if (db().users.some((candidate) => candidate.id !== user.id && candidate.username === input.username)) {
+      throw new ApiFailure(409, 'USERNAME_TAKEN', 'Este nome de usuário já está em uso.', { username: 'Este nome de usuário já está em uso.' })
+    }
     Object.assign(user, { ...input, email })
     commit()
     return HttpResponse.json(toUser(user))

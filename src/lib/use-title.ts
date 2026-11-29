@@ -1,9 +1,9 @@
 import { useEffect } from 'react'
 
-const SUFFIX = 'Jungle NFT Marketplace'
+const SUFFIX = 'Kurio'
 
 export function useTitle(title?: string): void {
   useEffect(() => {
-    document.title = title ? `${title} · ${SUFFIX}` : `${SUFFIX} — arte digital colecionável`
+    document.title = title ? `${title} · ${SUFFIX}` : `${SUFFIX} — marketplace de NFTs`
   }, [title])
 }

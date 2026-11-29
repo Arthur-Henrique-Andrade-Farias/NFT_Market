@@ -52,7 +52,7 @@ export const orderHandlers = [
       throw new ApiFailure(409, 'QUOTE_STALE', 'Os valores do pedido mudaram. Revise e confirme novamente.', undefined, { quote })
     }
 
-    const order = createOrder(userId, quote, wallet, input.collector)
+    const order = createOrder(userId, quote, wallet, input.walletProvider, input.collector)
     current.idempotency[idempotencyKey] = { userId, bodyHash, orderId: order.id }
     commit()
 
