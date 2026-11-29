@@ -5,7 +5,7 @@ Esta é a minha solução para o desafio: um marketplace de NFTs em **React + Ty
 - Enunciado original: [`CHALLENGE.md`](./CHALLENGE.md)
 - Minhas decisões, os contratos, cache, tempo real, limitações e desvios do Figma: [`ARCHITECTURE.md`](./ARCHITECTURE.md)
 - Layout: segui o arquivo do Figma (tipografia, cores, textos e as imagens originais dos NFTs)
-- URL pública: _preencher após o deploy_ (ver [Deploy](#deploy))
+- URL pública: https://kurionftmarket.vercel.app (ver [Deploy](#deploy))
 
 ## Setup
 
