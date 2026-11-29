@@ -165,6 +165,25 @@ test.describe('Catálogo', () => {
     })
   })
 
+  test('rodapé: itens com tela levam a ela; itens fora do escopo não são links', async ({ page }) => {
+    await page.goto('/nft/ape-03')
+    const footer = page.getByRole('contentinfo')
+    // Coleção do rodapé abre o catálogo já filtrado.
+    await footer.getByRole('link', { name: 'Fotografia' }).click()
+    await expect(page).toHaveURL(/collection=fotografia/)
+    await expect(page.getByTestId('result-count')).toHaveText('4 NFTs encontrados')
+
+    // Tela privada: pede login e guarda o destino.
+    await footer.getByRole('link', { name: 'Lista de interesse' }).click()
+    await expect(page).toHaveURL(/\/login\?redirect=%2Ffavorites/)
+
+    // Páginas editoriais e de suporte estão fora do escopo: texto desabilitado, sem link.
+    await page.goto('/')
+    await expect(footer.getByRole('link', { name: 'Central de ajuda' })).toHaveCount(0)
+    await expect(footer.getByRole('link', { name: 'Atividade' })).toHaveCount(0)
+    await expect(footer.locator('[aria-disabled="true"]').filter({ hasText: 'Atividade' })).toHaveCount(1)
+  })
+
   test('rota inexistente', async ({ page }) => {
     await page.goto('/rota/que-nao-existe')
     await expect(page.getByRole('heading', { name: 'Página não encontrada' })).toBeVisible()

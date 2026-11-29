@@ -1,3 +1,4 @@
+import { Link } from '@tanstack/react-router'
 import { useConnectionStatus } from '@/realtime/socket'
 
 const FEATURES = [
@@ -6,12 +7,70 @@ const FEATURES = [
   { letter: 'D', title: 'Alertas de lançamentos', text: 'Receba calendários de cunhagem, novidades de listas de acesso e análises do mercado.' },
 ]
 
-// Páginas fora do escopo da entrega: listadas como texto, sem links que aparentem funcionar.
-const COLUMNS = [
-  { title: 'Meu perfil', items: ['Meu perfil', 'Minha coleção', 'Atividade', 'Estúdio do criador', 'Lista de interesse'] },
-  { title: 'Central de ajuda', items: ['Central de ajuda', 'Como comprar NFTs', 'Carteira e segurança', 'Política do mercado', 'Denunciar item'] },
-  { title: 'Coleções', items: ['Arte digital', 'Fotografia', 'Música', 'Arte 3D', 'Utilidade'] },
+/**
+ * Itens do rodapé. Os que têm uma tela correspondente na entrega são links de
+ * verdade; os demais (páginas editoriais, suporte, atividade…) estão fora do
+ * escopo do enunciado e aparecem como texto, sem aparentar que funcionam.
+ */
+type FooterItem = { label: string; to?: '/account/profile' | '/orders' | '/favorites' | '/account/wallets'; collection?: string }
+
+const COLUMNS: { title: string; items: FooterItem[] }[] = [
+  {
+    title: 'Meu perfil',
+    items: [
+      { label: 'Meu perfil', to: '/account/profile' },
+      { label: 'Minha coleção', to: '/orders' },
+      { label: 'Atividade' },
+      { label: 'Estúdio do criador' },
+      { label: 'Lista de interesse', to: '/favorites' },
+    ],
+  },
+  {
+    title: 'Central de ajuda',
+    items: [
+      { label: 'Central de ajuda' },
+      { label: 'Como comprar NFTs' },
+      { label: 'Carteira e segurança', to: '/account/wallets' },
+      { label: 'Política do mercado' },
+      { label: 'Denunciar item' },
+    ],
+  },
+  {
+    title: 'Coleções',
+    items: [
+      { label: 'Arte digital', collection: 'arte-digital' },
+      { label: 'Fotografia', collection: 'fotografia' },
+      { label: 'Música', collection: 'musica' },
+      { label: 'Arte 3D', collection: 'arte-3d' },
+      { label: 'Utilidade', collection: 'utilidade' },
+    ],
+  },
 ]
+
+const footerLink = 'underline-offset-4 hover:text-highlight hover:underline'
+
+function FooterEntry({ item }: { item: FooterItem }) {
+  if (item.collection) {
+    return (
+      <Link to="/" search={{ collection: item.collection }} hash="catalogo" className={footerLink}>
+        {item.label}
+      </Link>
+    )
+  }
+  if (item.to) {
+    return (
+      <Link to={item.to} className={footerLink}>
+        {item.label}
+      </Link>
+    )
+  }
+  return (
+    <span aria-disabled="true" title="Indisponível nesta demonstração" className="cursor-not-allowed text-subtle">
+      {item.label}
+      <span className="sr-only"> (indisponível nesta demonstração)</span>
+    </span>
+  )
+}
 
 // Glifos simples no lugar dos logotipos das redes (decorativos; os links estão fora do escopo).
 const SOCIAL = ['f', '◎', '𝕏', 'in', '▶']
@@ -66,9 +125,11 @@ export function Footer() {
             {COLUMNS.map((column) => (
               <div key={column.title}>
                 <h2 className="text-lg">{column.title}</h2>
-                <ul className="mt-3 grid gap-3 text-[15px]" aria-label={`${column.title} (indisponível nesta demonstração)`}>
+                <ul className="mt-3 grid gap-3 text-[15px]">
                   {column.items.map((item) => (
-                    <li key={item}>{item}</li>
+                    <li key={item.label}>
+                      <FooterEntry item={item} />
+                    </li>
                   ))}
                 </ul>
               </div>
