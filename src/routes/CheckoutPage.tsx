@@ -75,7 +75,6 @@ export function CheckoutPage() {
   const [draft] = useState(() => readDraft(userId))
   const [walletId, setWalletId] = useState<string | null>(draft.walletId)
   const [network, setNetwork] = useState<NetworkId | null>(draft.network)
-  const [chosenProvider, setProvider] = useState<WalletProvider | null>(draft.provider)
   const [step, setStep] = useState<'form' | 'review'>('form')
   /** Assinatura da cotação que o usuário viu e aceitou na revisão. */
   const [reviewedFingerprint, setReviewedFingerprint] = useState<string | null>(null)
@@ -106,8 +105,11 @@ export function CheckoutPage() {
   const walletList = wallets.data
   const selectedWallet = walletList?.find((wallet) => wallet.id === walletId) ?? walletList?.[0]
   const activeNetwork = network ?? selectedWallet?.network ?? null
-  // Aplicativo de carteira: o escolhido no pagamento ou o cadastrado na carteira.
-  const provider: WalletProvider = chosenProvider ?? selectedWallet?.provider ?? 'metamask'
+  // Aplicativo de carteira: sempre o cadastrado na carteira escolhida. Só dá para pagar
+  // com um aplicativo que a pessoa tenha configurado em "Carteiras".
+  const provider: WalletProvider = selectedWallet?.provider ?? 'metamask'
+  const walletByProvider = (option: WalletProvider) => walletList?.find((wallet) => wallet.provider === option)
+  const hasUnregisteredProvider = walletProviderSchema.options.some((option) => !walletByProvider(option))
   const connected = selectedWallet?.connection.status === 'connected' && selectedWallet.connection.network === activeNetwork
 
   const hasItems = (cart.data?.items.length ?? 0) > 0
@@ -124,7 +126,6 @@ export function CheckoutPage() {
     setWalletId(id)
     const wallet = walletList?.find((candidate) => candidate.id === id)
     setNetwork(wallet?.network ?? null)
-    setProvider(null)
     writeDraft(userId, { walletId: id, network: wallet?.network ?? null, provider: null })
     connect.reset()
   }
@@ -133,9 +134,10 @@ export function CheckoutPage() {
     writeDraft(userId, { walletId: selectedWallet?.id ?? null, network: value })
     connect.reset()
   }
+  // Escolher o aplicativo é escolher a carteira cadastrada com ele.
   const chooseProvider = (value: WalletProvider) => {
-    setProvider(value)
-    writeDraft(userId, { provider: value })
+    const wallet = walletByProvider(value)
+    if (wallet && wallet.id !== selectedWallet?.id) chooseWallet(wallet.id)
   }
 
   const goToReview = form.handleSubmit((values) => {
@@ -431,25 +433,38 @@ export function CheckoutPage() {
           <fieldset disabled={step === 'review'} className="mt-2 max-md:order-2 max-md:mt-0">
             <legend className="mb-4 w-full text-center text-base font-bold max-md:text-left">Carteira e rede</legend>
             <RadioGroup value={provider} onValueChange={(value) => chooseProvider(value as WalletProvider)} aria-label="Aplicativo de carteira" className="grid gap-4">
-              {walletProviderSchema.options.map((option) => (
+              {walletProviderSchema.options.map((option) => {
+                const registered = Boolean(walletByProvider(option))
+                return (
                 <div
                   key={option}
                   className={cn(
                     'flex h-[45px] items-center gap-3 rounded-[3px] border px-3 max-md:h-16 max-md:flex-row-reverse max-md:rounded-2xl max-md:border-transparent max-md:bg-card max-md:px-4',
                     option === provider ? 'border-foreground/80' : 'border-border',
+                    !registered && 'opacity-60',
                   )}
                 >
-                  <RadioGroupItem id={`provider-${option}`} value={option} />
+                  <RadioGroupItem id={`provider-${option}`} value={option} disabled={!registered} />
                   <Label htmlFor={`provider-${option}`} className="flex-1 text-[15px] font-normal max-md:gap-3 max-md:text-sm">
                     {/* Inicial do aplicativo, como no frame mobile. */}
                     <span aria-hidden="true" className="hidden size-10 place-items-center rounded-full bg-secondary text-sm font-bold text-highlight max-md:grid">
                       {WALLET_PROVIDER_LABEL[option][0]}
                     </span>
                     {WALLET_PROVIDER_LABEL[option]}
+                    {!registered ? <span className="ml-auto text-xs text-subtle">não cadastrada</span> : null}
                   </Label>
                 </div>
-              ))}
+                )
+              })}
             </RadioGroup>
+            {hasUnregisteredProvider && step === 'form' ? (
+              <p className="mt-3 text-sm text-muted-foreground">
+                Só é possível pagar com um aplicativo que esteja em uma das suas carteiras.{' '}
+                <Link to="/account/wallets" className="font-medium text-highlight underline underline-offset-4">
+                  Cadastrar ou alterar carteiras
+                </Link>
+              </p>
+            ) : null}
           </fieldset>
 
           {step === 'form' ? (

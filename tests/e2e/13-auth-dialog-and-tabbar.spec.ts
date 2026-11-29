@@ -17,6 +17,14 @@ test.describe('Login/cadastro em diálogo (desktop)', () => {
     // A página continua atrás do diálogo.
     await expect(page.getByTestId('gallery-main')).toBeVisible()
 
+    // Itens do layout que estão fora do escopo aparecem desabilitados, com o ícone da marca.
+    await expect(dialog.getByRole('button', { name: /Esqueceu a senha\?/ })).toBeDisabled()
+    for (const provider of ['Google', 'Facebook']) {
+      const social = dialog.getByRole('button', { name: new RegExp(`Continuar com ${provider}`) })
+      await expect(social).toBeDisabled()
+      await expect(social.locator('svg')).toHaveCount(1)
+    }
+
     // Validação e erro da API dentro do diálogo.
     await dialog.getByRole('button', { name: 'Entrar' }).click()
     await expect(dialog.getByText('Informe o e-mail')).toBeVisible()

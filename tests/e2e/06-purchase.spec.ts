@@ -1,4 +1,4 @@
-import { addToCart, closeFilters, expect, login, openFilters, patchEdition, test, USERS } from '../support/app'
+import { addToCart, closeFilters, expect, login, openFilters, orderCount, patchEdition, test, USERS } from '../support/app'
 
 test.describe('Compra completa', () => {
   test('do catálogo ao recibo confirmado', async ({ page }) => {
@@ -7,7 +7,7 @@ test.describe('Compra completa', () => {
     const filters = await openFilters(page)
     await filters.getByRole('checkbox', { name: /Música/ }).check()
     await closeFilters(page)
-    await page.getByTestId('catalog-grid').getByRole('link', { name: 'Neon Vessel #003' }).click()
+    await page.getByTestId('catalog-grid').getByRole('link', { name: 'Neon Vessel #003', exact: true }).click()
     await page.getByRole('button', { name: 'Aumentar quantidade' }).click()
     await page.getByRole('button', { name: /^Comprar( NFT)?$/ }).click()
     await expect(page).toHaveURL(/\/cart/)
@@ -36,9 +36,14 @@ test.describe('Compra completa', () => {
 
     // Carteira cadastrada, aplicativo de carteira, rede e conexão simulada (com desconexão).
     await page.getByLabel(/Reserva/).check()
-    // A carteira sugere o aplicativo cadastrado nela; o colecionador pode trocar.
+    // O aplicativo é o cadastrado na carteira; um que a Ana não cadastrou fica bloqueado.
     await expect(page.getByLabel('WalletConnect')).toBeChecked()
-    await page.getByLabel('Coinbase Wallet').check()
+    await expect(page.getByLabel(/Coinbase Wallet/)).toBeDisabled()
+    // Escolher outro aplicativo cadastrado troca para a carteira dele, e vice-versa.
+    await page.getByLabel('MetaMask').check()
+    await expect(page.getByRole('radiogroup', { name: 'Carteira' }).getByLabel(/Principal/)).toBeChecked()
+    await page.getByLabel(/Reserva/).check()
+    await expect(page.getByLabel('WalletConnect')).toBeChecked()
     await page.getByRole('combobox', { name: 'Rede' }).click()
     await page.getByRole('option', { name: 'Arbitrum' }).click()
     await expect(page.getByTestId('summary-fee')).toHaveText('0,0009 ETH')
@@ -56,7 +61,7 @@ test.describe('Compra completa', () => {
     await expect(review).toContainText('Ana Souza')
     await expect(review).toContainText('Reserva')
     await expect(review).toContainText('Arbitrum')
-    await expect(review).toContainText('Coinbase Wallet')
+    await expect(review).toContainText('WalletConnect')
 
     await page.getByRole('button', { name: 'Confirmar compra' }).click()
 
@@ -72,7 +77,7 @@ test.describe('Compra completa', () => {
     await expect(explorer).toContainText('Arbitrum')
     await page.keyboard.press('Escape')
     await expect(explorer).toBeHidden()
-    await expect(page.getByTestId('order-view')).toContainText('Coinbase Wallet')
+    await expect(page.getByTestId('order-view')).toContainText('WalletConnect')
     await expect(page.getByTestId('receipt-item')).toHaveCount(1)
     await expect(page.getByTestId('receipt-item')).toContainText('Neon Vessel #003')
     await expect(page.getByTestId('summary-discount')).toHaveText('− 0,178 ETH')
@@ -130,5 +135,32 @@ test.describe('Compra completa', () => {
     await expect(page.getByRole('heading', { name: 'Você não tem acesso a este pedido' })).toBeVisible()
     await page.goto('/orders')
     await expect(page.getByRole('heading', { name: 'Você ainda não fez pedidos' })).toBeVisible()
+  })
+
+  test('a API recusa pagar com um aplicativo de carteira que não é o cadastrado', async ({ page }) => {
+    await login(page, USERS.ana)
+    await addToCart(page, 'ape-03')
+    // Chamada direta, como alguém que tentasse contornar a tela: a carteira principal da Ana é MetaMask.
+    const result = await page.evaluate(async () => {
+      const headers = { 'Content-Type': 'application/json', Authorization: `Bearer ${localStorage.getItem('jm:session-token')}` }
+      const { items: wallets } = (await (await fetch('/api/wallets', { headers })).json()) as { items: { id: string; network: string; slot: string }[] }
+      const wallet = wallets.find((candidate) => candidate.slot === 'primary')!
+      await fetch(`/api/wallets/${wallet.id}/connection`, { method: 'PUT', headers, body: JSON.stringify({ network: wallet.network }) })
+      const response = await fetch('/api/orders', {
+        method: 'POST',
+        headers: { ...headers, 'Idempotency-Key': 'teste-aplicativo-nao-cadastrado' },
+        body: JSON.stringify({
+          quoteFingerprint: 'qualquer',
+          network: wallet.network,
+          walletId: wallet.id,
+          walletProvider: 'coinbase',
+          collector: { displayName: 'Ana Souza', username: 'ana.souza', email: 'ana@jungle.test' },
+        }),
+      })
+      return { status: response.status, code: ((await response.json()) as { error: { code: string } }).error.code }
+    })
+    expect(result.status).toBe(422)
+    expect(result.code).toBe('VALIDATION_ERROR')
+    expect(await orderCount(page)).toBe(0)
   })
 })

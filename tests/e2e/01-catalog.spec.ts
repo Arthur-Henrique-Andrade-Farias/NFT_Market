@@ -164,7 +164,7 @@ test.describe('Catálogo', () => {
     await expect(page.getByTestId('result-count')).toHaveText('35 NFTs encontrados')
     await expect(page.getByTestId('catalog-grid').getByText('Esgotado')).toHaveCount(0)
 
-    await page.getByTestId('catalog-grid').getByRole('link', { name: 'Neon Vessel #003' }).click()
+    await page.getByTestId('catalog-grid').getByRole('link', { name: 'Neon Vessel #003', exact: true }).click()
     await expect(page).toHaveURL(/\/nft\/ape-03/)
     await expect(page.getByRole('heading', { level: 1, name: 'Neon Vessel #003' })).toBeVisible()
   })
@@ -285,5 +285,21 @@ test.describe('Catálogo', () => {
     await expect(page.getByRole('heading', { name: 'Página não encontrada' })).toBeVisible()
     await page.getByRole('link', { name: 'Ir para o início' }).click()
     await expect(page.getByRole('heading', { name: 'Catálogo' })).toBeVisible()
+  })
+
+  test('card mostra comprar, favoritar e ver detalhes ao passar o cursor (desktop)', async ({ page }) => {
+    test.skip(isMobile(page), 'No mobile não há cursor: o card só tem o coração.')
+    await page.goto('/')
+    const card = page.getByTestId('catalog-grid').getByTestId('nft-card').first()
+    const name = await card.locator('h3').innerText()
+    await card.hover()
+    const buy = card.getByRole('button', { name: `Adicionar ${name} ao carrinho` })
+    await expect(buy).toBeVisible()
+    await expect(card.getByRole('button', { name: `Adicionar ${name} aos favoritos` })).toBeVisible()
+    await buy.click()
+    // Entra a edição comprável mais barata, a mesma do preço "A partir de".
+    await expect(page.getByTestId('cart-count')).toHaveText('1')
+    await card.getByRole('link', { name: `Ver detalhes de ${name}` }).click()
+    await expect(page).toHaveURL(/\/nft\//)
   })
 })

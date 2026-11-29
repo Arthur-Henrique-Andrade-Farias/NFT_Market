@@ -152,9 +152,9 @@ Resultado versionado (mediana de 3 medições — detalhes e ambiente em [`light
 
 | Página | Perfil | Performance | Accessibility | Best Practices | SEO | LCP | CLS | TBT |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| Início | mobile | 91 | 100 | 100 | 100 | 3300 ms | 0 | 144 ms |
-| Início | desktop | 100 | 100 | 100 | 100 | 745 ms | 0 | 0 ms |
-| Detalhe do NFT | mobile | 93 | 100 | 100 | 100 | 3048 ms | 0 | 133 ms |
+| Início | mobile | 92 | 100 | 100 | 100 | 3227 ms | 0 | 138 ms |
+| Início | desktop | 100 | 100 | 100 | 100 | 744 ms | 0 | 0 ms |
+| Detalhe do NFT | mobile | 94 | 100 | 100 | 100 | 3044 ms | 0 | 106 ms |
 | Detalhe do NFT | desktop | 100 | 100 | 100 | 100 | 651 ms | 0 | 0 ms |
 
 Atingi as 16 metas. No `ARCHITECTURE.md` eu explico [o que limita as pontuações em mobile](./ARCHITECTURE.md#performance) e o que fiz para chegar a esses números.

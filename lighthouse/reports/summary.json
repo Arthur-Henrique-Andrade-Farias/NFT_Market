@@ -1,6 +1,6 @@
 {
   "environment": {
-    "date": "2026-11-29T20:21:14.039Z",
+    "date": "2026-11-29T21:34:05.575Z",
     "lighthouse": "13.6.0",
     "chromeLauncher": "1.2.3",
     "vite": "8.4.0",
@@ -29,14 +29,14 @@
         {
           "run": 1,
           "scores": {
-            "performance": 90,
+            "performance": 91,
             "accessibility": 100,
             "best-practices": 100,
             "seo": 100
           },
-          "lcpMs": 3348,
+          "lcpMs": 3341,
           "cls": 0,
-          "tbtMs": 153
+          "tbtMs": 145
         },
         {
           "run": 2,
@@ -46,33 +46,33 @@
             "best-practices": 100,
             "seo": 100
           },
-          "lcpMs": 3225,
+          "lcpMs": 3218,
           "cls": 0,
-          "tbtMs": 144
+          "tbtMs": 130
         },
         {
           "run": 3,
           "scores": {
-            "performance": 91,
+            "performance": 92,
             "accessibility": 100,
             "best-practices": 100,
             "seo": 100
           },
-          "lcpMs": 3300,
+          "lcpMs": 3227,
           "cls": 0,
-          "tbtMs": 142
+          "tbtMs": 138
         }
       ],
       "median": {
         "scores": {
-          "performance": 91,
+          "performance": 92,
           "accessibility": 100,
           "best-practices": 100,
           "seo": 100
         },
-        "lcpMs": 3300,
+        "lcpMs": 3227,
         "cls": 0,
-        "tbtMs": 144
+        "tbtMs": 138
       }
     },
     {
@@ -101,7 +101,7 @@
             "best-practices": 100,
             "seo": 100
           },
-          "lcpMs": 745,
+          "lcpMs": 744,
           "cls": 0,
           "tbtMs": 0
         },
@@ -125,7 +125,7 @@
           "best-practices": 100,
           "seo": 100
         },
-        "lcpMs": 745,
+        "lcpMs": 744,
         "cls": 0,
         "tbtMs": 0
       }
@@ -144,45 +144,45 @@
             "best-practices": 100,
             "seo": 100
           },
-          "lcpMs": 3048,
+          "lcpMs": 3045,
           "cls": 0,
-          "tbtMs": 133
+          "tbtMs": 115
         },
         {
           "run": 2,
           "scores": {
-            "performance": 93,
+            "performance": 94,
             "accessibility": 100,
             "best-practices": 100,
             "seo": 100
           },
-          "lcpMs": 3048,
+          "lcpMs": 3044,
           "cls": 0,
-          "tbtMs": 117
+          "tbtMs": 104
         },
         {
           "run": 3,
           "scores": {
-            "performance": 93,
+            "performance": 94,
             "accessibility": 100,
             "best-practices": 100,
             "seo": 100
           },
-          "lcpMs": 3051,
+          "lcpMs": 3040,
           "cls": 0,
-          "tbtMs": 143
+          "tbtMs": 106
         }
       ],
       "median": {
         "scores": {
-          "performance": 93,
+          "performance": 94,
           "accessibility": 100,
           "best-practices": 100,
           "seo": 100
         },
-        "lcpMs": 3048,
+        "lcpMs": 3044,
         "cls": 0,
-        "tbtMs": 133
+        "tbtMs": 106
       }
     },
     {
@@ -211,7 +211,7 @@
             "best-practices": 100,
             "seo": 100
           },
-          "lcpMs": 650,
+          "lcpMs": 760,
           "cls": 0,
           "tbtMs": 0
         },
@@ -223,7 +223,7 @@
             "best-practices": 100,
             "seo": 100
           },
-          "lcpMs": 658,
+          "lcpMs": 631,
           "cls": 0,
           "tbtMs": 0
         }

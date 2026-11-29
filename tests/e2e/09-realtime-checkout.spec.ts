@@ -9,7 +9,7 @@ test.describe('Tempo real: preço e disponibilidade (nft.updated)', () => {
     await patchEdition(page, 'ape-03', 'standard', { priceEth: '0.5' })
     await expect(card.getByTestId('nft-price')).toContainText('0,50 ETH')
 
-    await card.getByRole('link', { name: 'Neon Vessel #003' }).click()
+    await card.getByRole('link', { name: 'Neon Vessel #003', exact: true }).click()
     await expect(page.getByTestId('detail-price')).toHaveText('0,50 ETH')
     await expectRealtimeConnected(page)
     await patchEdition(page, 'ape-03', 'standard', { priceEth: '0.75', stock: 2 })

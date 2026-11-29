@@ -39,6 +39,11 @@ export const orderHandlers = [
 
     const wallet = current.wallets.find((candidate) => candidate.id === input.walletId && candidate.userId === userId)
     if (!wallet) throw new ApiFailure(422, 'VALIDATION_ERROR', 'Selecione uma carteira.', { walletId: 'Selecione uma carteira.' })
+    // O aplicativo precisa ser o que está cadastrado nessa carteira: a tela já impede a troca,
+    // mas a API não confia nisso.
+    if (input.walletProvider !== wallet.provider) {
+      throw new ApiFailure(422, 'VALIDATION_ERROR', 'O aplicativo informado não é o cadastrado nessa carteira.', { walletProvider: 'Use o aplicativo cadastrado na carteira.' })
+    }
     if (wallet.connection.status !== 'connected' || wallet.connection.network !== input.network) {
       throw new ApiFailure(409, 'WALLET_NOT_CONNECTED', 'Conecte a carteira na rede selecionada antes de confirmar.')
     }
