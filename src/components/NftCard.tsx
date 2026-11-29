@@ -9,7 +9,7 @@ import { FavoriteButton } from './FavoriteButton'
 export function NftCard({ nft, priority = false, className }: { nft: NftSummary; priority?: boolean; className?: string }) {
   return (
     <article className={cn('group relative flex flex-col', className)} data-testid="nft-card" data-nft-id={nft.id}>
-      <div className="relative grid aspect-square place-items-center bg-card p-1.5">
+      <div className="relative grid aspect-square place-items-center bg-card p-1.5 max-md:rounded-2xl">
         <NftImage
           image={nft.image}
           sizes="(min-width: 1024px) 250px, (min-width: 640px) 30vw, 45vw"

@@ -72,19 +72,27 @@ test.describe('Login/cadastro em diálogo (desktop)', () => {
   })
 })
 
-test.describe('Barra de atalhos (mobile)', () => {
+test.describe('Navegação mobile (frames do Figma)', () => {
   test.beforeEach(({ page }) => {
-    test.skip(!isMobile(page), 'A barra inferior existe apenas em telas pequenas.')
+    test.skip(!isMobile(page), 'Layout exclusivo de telas pequenas.')
   })
 
-  test('navega entre início, carrinho, favoritos e conta', async ({ page }) => {
+  test('barra de atalhos navega entre início, carrinho, favoritos e conta', async ({ page }) => {
     await addToCart(page, 'ape-03', { quantity: 2 })
+    // Detalhe, carrinho e pagamento têm ações próprias no rodapé: sem barra de atalhos.
+    await expect(page.getByRole('navigation', { name: 'Atalhos' })).toHaveCount(0)
+    await expect(page.getByRole('banner')).toHaveCount(0)
+
+    await page.goto('/')
     const bar = page.getByRole('navigation', { name: 'Atalhos' })
     await expect(bar).toBeVisible()
+    await expect(bar.getByRole('link', { name: 'Início' })).toHaveAttribute('data-status', 'active')
 
-    await bar.getByRole('link', { name: 'Carrinho (atalho), 2 itens' }).click()
+    await bar.getByRole('link', { name: 'Carrinho, 2 itens' }).click()
     await expect(page.getByRole('heading', { level: 1, name: 'Carrinho' })).toBeVisible()
-    await expect(bar.getByRole('link', { name: /Carrinho/ })).toHaveAttribute('data-status', 'active')
+    // A barra superior do carrinho volta para a tela anterior.
+    await page.getByRole('button', { name: 'Voltar' }).click()
+    await expect(page).toHaveURL(/\/$/)
 
     // Favoritos e conta exigem sessão: levam ao login guardando o destino.
     await bar.getByRole('link', { name: 'Favoritos' }).click()
@@ -94,10 +102,11 @@ test.describe('Barra de atalhos (mobile)', () => {
     await page.getByRole('button', { name: 'Entrar' }).click()
     await expect(page.getByTestId('favorites-grid').getByTestId('nft-card')).toHaveCount(3)
 
-    await bar.getByRole('link', { name: 'Conta (atalho)' }).click()
+    await bar.getByRole('link', { name: 'Minha conta: Ana Souza' }).click()
     await expect(page.getByRole('heading', { name: 'Perfil do colecionador' })).toBeVisible()
-    await bar.getByRole('link', { name: 'Início' }).click()
-    await expect(page.getByRole('heading', { name: 'Catálogo' })).toBeVisible()
+    await bar.getByRole('link', { name: 'Explorar o mercado' }).click()
+    await expect(page).toHaveURL(/#catalogo$/)
+    await expect(page.getByTestId('catalog-grid')).toBeVisible()
   })
 
   test('não cobre o conteúdo: o fim da página fica acima da barra', async ({ page }) => {
@@ -109,10 +118,23 @@ test.describe('Barra de atalhos (mobile)', () => {
     expect(status && bar && status.y + status.height <= bar.y).toBe(true)
   })
 
-  test('cabeçalho leva à tela de login em vez de abrir diálogo', async ({ page }) => {
-    await page.goto('/nft/ape-03')
-    await page.getByRole('banner').getByRole('link', { name: 'Entrar' }).click()
-    await expect(page).toHaveURL(/\/login\?redirect=%2Fnft%2Fape-03/)
+  test('visitante entra pela barra de atalhos, em tela cheia', async ({ page }) => {
+    await page.goto('/')
+    await page.getByRole('navigation', { name: 'Atalhos' }).getByRole('link', { name: 'Entrar' }).click()
+    await expect(page).toHaveURL(/\/login\?redirect=%2F/)
     await expect(page.getByRole('dialog')).toHaveCount(0)
+    await expect(page.getByRole('heading', { level: 1, name: 'Entrar' })).toBeVisible()
+  })
+
+  test('detalhe: ações fixas no rodapé com quantidade, preço e compra', async ({ page }) => {
+    await page.goto('/nft/ape-03')
+    await expect(page.getByRole('heading', { level: 1, name: 'Neon Vessel #003' })).toBeVisible()
+    await expect(page.getByTestId('detail-price')).toHaveText('0,89 ETH')
+    await page.getByRole('button', { name: 'Aumentar quantidade' }).click()
+    await page.getByRole('button', { name: 'Adicionar ao carrinho' }).click()
+    await expect(page.getByTestId('cart-count')).toHaveText('2')
+    await page.getByRole('button', { name: 'Comprar NFT' }).click()
+    await expect(page).toHaveURL(/\/cart$/)
+    await expect(page.getByTestId('cart-item')).toContainText('Edição: Aberta')
   })
 })

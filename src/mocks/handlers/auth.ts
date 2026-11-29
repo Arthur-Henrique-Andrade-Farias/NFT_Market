@@ -47,6 +47,7 @@ export const authHandlers = [
       name: input.name,
       email,
       username: uniqueUsername(input.name),
+      ensName: '',
       avatarUrl: null,
       createdAt: new Date().toISOString(),
       passwordSalt,

@@ -6,7 +6,9 @@
     <meta name="theme-color" content="#140d0a" />
     <meta name="description" content="Kurio: descubra NFTs selecionados de criadores emergentes e consagrados. Colecione arte digital rara, com preços em ETH atualizados em tempo real." />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <link rel="preload" as="image" type="image/webp" href="/nfts/emerald-0-720.webp" imagesrcset="/nfts/emerald-0-480.webp 480w, /nfts/emerald-0-720.webp 720w, /nfts/emerald-0-960.webp 960w" imagesizes="(min-width: 1024px) 450px, (min-width: 768px) 46vw, 92vw" fetchpriority="high" />
+    <!-- Arte do hero: a grande no desktop, a pequena no cartão do mobile. -->
+    <link rel="preload" as="image" type="image/webp" media="(min-width: 768px)" href="/nfts/emerald-0-720.webp" imagesrcset="/nfts/emerald-0-480.webp 480w, /nfts/emerald-0-720.webp 720w, /nfts/emerald-0-960.webp 960w" imagesizes="(min-width: 1024px) 450px, 46vw" fetchpriority="high" />
+    <link rel="preload" as="image" type="image/webp" media="(max-width: 767.98px)" href="/nfts/emerald-0-480.webp" fetchpriority="high" />
     <title>Kurio — marketplace de NFTs</title>
     <style>
       html { background: #140d0a; color: #f5f1eb; }

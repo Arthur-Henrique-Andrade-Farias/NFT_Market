@@ -32,6 +32,7 @@ export interface UserRecord {
   name: string
   username: string
   email: string
+  ensName: string
   avatarUrl: string | null
   createdAt: string
   passwordSalt: string
@@ -172,11 +173,12 @@ export const SEED_USERS = [
     name: 'Ana Souza',
     username: 'ana.souza',
     email: 'ana@jungle.test',
+    ensName: 'ana',
     password: 'Senha@123',
     favorites: ['ape-02', 'ape-05', 'ape-09'],
     wallets: [
-      { slot: 'primary', label: 'Principal', address: '0xA91F00000000000000000000000000000000E82C', network: 'ethereum' },
-      { slot: 'secondary', label: 'Reserva', address: '0xA11ce00000000000000000000000000000000002', network: 'polygon' },
+      { slot: 'primary', label: 'Principal', address: '0xA91F00000000000000000000000000000000E82C', network: 'ethereum', provider: 'metamask', ens: '' },
+      { slot: 'secondary', label: 'Reserva', address: '0xA11ce00000000000000000000000000000000002', network: 'polygon', provider: 'walletconnect', ens: 'nova-kurio' },
     ],
   },
   {
@@ -184,10 +186,11 @@ export const SEED_USERS = [
     name: 'Bruno Lima',
     username: 'bruno.lima',
     email: 'bruno@jungle.test',
+    ensName: '',
     password: 'Senha@456',
     favorites: ['ape-01'],
     wallets: [
-      { slot: 'primary', label: 'Ledger', address: '0xB0b0000000000000000000000000000000000001', network: 'arbitrum' },
+      { slot: 'primary', label: 'Ledger', address: '0xB0b0000000000000000000000000000000000001', network: 'arbitrum', provider: 'coinbase', ens: '' },
     ],
   },
 ] as const satisfies readonly {
@@ -195,6 +198,7 @@ export const SEED_USERS = [
   name: string
   username: string
   email: string
+  ensName: string
   password: string
   favorites: string[]
   wallets: WalletInput[]

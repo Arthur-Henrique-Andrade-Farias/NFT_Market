@@ -2,10 +2,18 @@ import { z } from 'zod'
 import { passwordSchema, usernameSchema } from './auth'
 import { networkIdSchema } from './common'
 
+/** Nome ENS opcional, sem o sufixo ".eth". */
+export const ensNameSchema = z
+  .string()
+  .trim()
+  .max(32, 'Máximo de 32 caracteres')
+  .regex(/^[a-z0-9-]*$/, 'Use letras minúsculas, números ou hífen')
+
 export const profileInputSchema = z.object({
   name: z.string().trim().min(3, 'Informe o nome de exibição'),
   username: usernameSchema,
   email: z.string().trim().min(1, 'Informe o e-mail').email('E-mail inválido'),
+  ensName: ensNameSchema,
 })
 export type ProfileInput = z.infer<typeof profileInputSchema>
 
@@ -33,13 +41,6 @@ export const passwordChangeInputSchema = z
   })
 export type PasswordChangeInput = z.infer<typeof passwordChangeInputSchema>
 
-export const walletSlotSchema = z.enum(['primary', 'secondary'])
-export type WalletSlot = z.infer<typeof walletSlotSchema>
-export const WALLET_SLOT_LABEL: Record<WalletSlot, string> = {
-  primary: 'Principal',
-  secondary: 'Secundária',
-}
-
 /** Aplicativo de carteira usado na conexão simulada do checkout. */
 export const walletProviderSchema = z.enum(['walletconnect', 'metamask', 'coinbase'])
 export type WalletProvider = z.infer<typeof walletProviderSchema>
@@ -47,6 +48,13 @@ export const WALLET_PROVIDER_LABEL: Record<WalletProvider, string> = {
   walletconnect: 'WalletConnect',
   metamask: 'MetaMask',
   coinbase: 'Coinbase Wallet',
+}
+
+export const walletSlotSchema = z.enum(['primary', 'secondary'])
+export type WalletSlot = z.infer<typeof walletSlotSchema>
+export const WALLET_SLOT_LABEL: Record<WalletSlot, string> = {
+  primary: 'Principal',
+  secondary: 'Secundária',
 }
 
 export const walletInputSchema = z.object({
@@ -57,6 +65,10 @@ export const walletInputSchema = z.object({
     .trim()
     .regex(/^0x[a-fA-F0-9]{40}$/, 'Endereço deve começar com 0x e ter 40 caracteres hexadecimais'),
   network: networkIdSchema,
+  /** Aplicativo de carteira ("Tipo de carteira" no layout). */
+  provider: walletProviderSchema,
+  /** Nome ENS associado, sem o sufixo ".eth" (opcional). */
+  ens: ensNameSchema,
 })
 export type WalletInput = z.infer<typeof walletInputSchema>
 

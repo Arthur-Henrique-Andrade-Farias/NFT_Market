@@ -73,6 +73,26 @@ export function toSummary(nft: NftRecord): NftSummary {
   }
 }
 
+const REVIEW_TEXTS = [
+  'Arte impecável e entrega imediata na carteira. Recomendo a coleção.',
+  'Os detalhes do figurino ficam ainda melhores em alta resolução.',
+  'Procedência clara e metadados completos. Compra tranquila.',
+  'Uma das peças mais bonitas da minha coleção até agora.',
+]
+const REVIEW_AUTHORS = ['lia.okoro', 'teo.marin', 'ravi.costa', 'nova.sato', 'mika.reis']
+
+/** Avaliações simuladas e determinísticas (as mais recentes) de um NFT. */
+function buildReviews(nft: NftRecord): NftDetail['reviews'] {
+  const seed = Number(nft.tokenId.slice(1))
+  return Array.from({ length: Math.min(3, nft.rating.count) }, (_, index) => ({
+    id: `${nft.id}-review-${index + 1}`,
+    author: REVIEW_AUTHORS[(seed + index) % REVIEW_AUTHORS.length] ?? 'colecionador',
+    rating: 5 - ((seed + index) % 2),
+    date: new Date(Date.parse(nft.createdAt) + (index + 1) * 86_400_000).toISOString(),
+    text: REVIEW_TEXTS[(seed + index * 3) % REVIEW_TEXTS.length] ?? '',
+  }))
+}
+
 const GALLERY_ALT = ['retrato', 'close do rosto', 'detalhe do figurino', 'retrato espelhado']
 
 export function toDetail(nft: NftRecord): NftDetail {
@@ -85,6 +105,7 @@ export function toDetail(nft: NftRecord): NftDetail {
     royaltyPercent: nft.royaltyPercent,
     contractAddress: nft.contractAddress,
     rating: nft.rating,
+    reviews: buildReviews(nft),
     gallery: GALLERY_ALT.map((alt, view) => ({ image: artImage(nft.art, view), alt: `${nft.name} — ${alt}` })),
     attributes: nft.attributes,
     editions: nft.editions,

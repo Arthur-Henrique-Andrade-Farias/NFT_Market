@@ -1,9 +1,26 @@
-import { closeFilters, expect, openFilters, setScenario, test } from '../support/app'
+import { closeFilters, expect, isMobile, openFilters, setScenario, test } from '../support/app'
 
 const prices = async (page: import('@playwright/test').Page) =>
   (await page.getByTestId('catalog-grid').getByTestId('nft-price').allTextContents()).map((text) =>
     Number(text.replace('A partir de ', '').replace(' ETH', '').replace('.', '').replace(',', '.')),
   )
+
+/** Ordenação: Select do shadcn/ui no desktop, seletor nativo do sistema no mobile. */
+async function sortBy(page: import('@playwright/test').Page, label: string) {
+  const control = page.getByRole('combobox', { name: 'Ordenar por' })
+  if (isMobile(page)) {
+    await control.selectOption({ label })
+  } else {
+    await control.click()
+    await page.getByRole('option', { name: label }).click()
+  }
+}
+
+async function expectSort(page: import('@playwright/test').Page, label: string) {
+  const control = page.getByRole('combobox', { name: 'Ordenar por' })
+  if (isMobile(page)) await expect(control.locator('option:checked')).toHaveText(label)
+  else await expect(control).toContainText(label)
+}
 
 test.describe('Catálogo', () => {
   test('busca, filtros combinados, ordenação, paginação e restauração pelo histórico', async ({ page }) => {
@@ -28,8 +45,7 @@ test.describe('Catálogo', () => {
     await expect(page.getByTestId('result-count')).toHaveText('4 NFTs encontrados')
 
     // Ordenação.
-    await page.getByRole('combobox', { name: 'Ordenar por' }).click()
-    await page.getByRole('option', { name: 'Maior preço' }).click()
+    await sortBy(page, 'Maior preço')
     await expect(page).toHaveURL(/sort=price-desc/)
     await expect.poll(async () => prices(page)).toEqual([...(await prices(page))].sort((a, b) => b - a))
     expect((await prices(page)).length).toBe(4)
@@ -52,7 +68,7 @@ test.describe('Catálogo', () => {
     // Refresh preserva tudo.
     await page.reload()
     await expect(page.getByRole('searchbox', { name: 'Buscar NFTs' }).filter({ visible: true })).toHaveValue('emerald')
-    await expect(page.getByRole('combobox', { name: 'Ordenar por' })).toContainText('Maior preço')
+    await expectSort(page, 'Maior preço')
     filters = await openFilters(page)
     await expect(filters.getByRole('checkbox', { name: /Arte digital/ })).toBeChecked()
     await expect(filters.getByRole('checkbox', { name: /Ethereum/ })).toBeChecked()
@@ -65,7 +81,7 @@ test.describe('Catálogo', () => {
     await expect(page.getByTestId('result-count')).toHaveText('4 NFTs encontrados')
     await page.goBack()
     await expect(page).not.toHaveURL(/sort=/)
-    await expect(page.getByRole('combobox', { name: 'Ordenar por' })).toContainText('Listados recentemente')
+    await expectSort(page, 'Listados recentemente')
     await page.goBack()
     await expect(page).toHaveURL(/page=2/)
     await expect(cards.first()).toContainText('#010')

@@ -1,10 +1,9 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { FlaskConical } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from '@/lib/notify'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
-import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet'
+import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet'
 import { useCart } from '@/features/cart'
 import { useOrders } from '@/features/orders'
 import { fromWei, toWei } from '@/lib/eth'
@@ -16,9 +15,8 @@ import type { Scenario } from './scenarios'
  * (`/api/__mock/*`), as mudanças que um backoffice faria. Só é carregado com
  * VITE_ENABLE_MOCKS e VITE_MOCK_TOOLS ativos.
  */
-export default function MockLab() {
+export default function MockLabPanel({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
   const queryClient = useQueryClient()
-  const [open, setOpen] = useState(false)
   const [selected, setSelected] = useState<string | null>(null)
   const cart = useCart()
   const orders = useOrders()
@@ -46,13 +44,16 @@ export default function MockLab() {
   const editionUrl = firstItem ? `/__mock/nfts/${firstItem.nftId}/editions/${firstItem.editionId}` : null
 
   return (
-    <Sheet open={open} onOpenChange={setOpen}>
-      <SheetTrigger asChild>
-        <Button variant="secondary" size="sm" className="fixed bottom-18 left-3 z-30 border shadow-lg md:bottom-3" aria-label="Abrir Mock Lab (cenários de simulação)">
-          <FlaskConical aria-hidden="true" /> Mock Lab
-        </Button>
-      </SheetTrigger>
-      <SheetContent side="left" className="w-88 overflow-y-auto">
+    <Sheet open={open} onOpenChange={onOpenChange}>
+      <SheetContent
+        side="left"
+        className="w-88 overflow-y-auto"
+        onCloseAutoFocus={(event) => {
+          // Sem <SheetTrigger>, devolvemos o foco ao botão que abriu o painel.
+          event.preventDefault()
+          document.getElementById('mock-lab-trigger')?.focus()
+        }}
+      >
         <SheetHeader>
           <SheetTitle>Mock Lab</SheetTitle>
           <SheetDescription>Cenários determinísticos da API e do Socket.IO simulados.</SheetDescription>

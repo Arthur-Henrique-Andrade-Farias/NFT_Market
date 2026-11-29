@@ -6,9 +6,9 @@ import { Controller, useForm } from 'react-hook-form'
 import { signOut } from '@/auth/session'
 import { useAuth } from '@/auth/session-store'
 import { Field, inputClass, PasswordField, TextField } from '@/components/FormField'
+import { MobileTopBar } from '@/components/layout/MobileTopBar'
 import { ErrorState, Notice } from '@/components/states'
 import { Button } from '@/components/ui/button'
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Skeleton } from '@/components/ui/skeleton'
 import {
@@ -18,8 +18,10 @@ import {
   networkIdSchema,
   passwordChangeInputSchema,
   profileInputSchema,
+  WALLET_PROVIDER_LABEL,
   WALLET_SLOT_LABEL,
   walletInputSchema,
+  walletProviderSchema,
   type Wallet,
   type WalletSlot,
 } from '@/contracts'
@@ -167,18 +169,18 @@ function ProfileForm() {
   const [formError, setFormError] = useState<string | null>(null)
   const form = useForm({
     resolver: zodResolver(profileInputSchema),
-    defaultValues: { name: user?.name ?? '', username: user?.username ?? '', email: user?.email ?? '' },
+    defaultValues: { name: user?.name ?? '', username: user?.username ?? '', email: user?.email ?? '', ensName: user?.ensName ?? '' },
   })
   const errors = form.formState.errors
   const onSubmit = form.handleSubmit((values) => {
     setFormError(null)
     update.mutate(values, {
       onSuccess: (saved) => {
-        form.reset({ name: saved.name, username: saved.username, email: saved.email })
+        form.reset({ name: saved.name, username: saved.username, email: saved.email, ensName: saved.ensName })
         toast.success('Perfil atualizado.')
         announce('Perfil atualizado.')
       },
-      onError: (error) => setFormError(applyApiErrors(form, error, ['name', 'username', 'email'])),
+      onError: (error) => setFormError(applyApiErrors(form, error, ['name', 'username', 'email', 'ensName'])),
     })
   })
   return (
@@ -189,7 +191,8 @@ function ProfileForm() {
           <TextField label="Nome de exibição" required autoComplete="name" error={errors.name?.message} {...form.register('name')} />
           <TextField label="Nome de usuário" required autoComplete="username" spellCheck={false} error={errors.username?.message} {...form.register('username')} />
           <TextField label="E-mail" required type="email" autoComplete="email" error={errors.email?.message} {...form.register('email')} />
-          <div className="sm:row-span-2">
+          <EnsField label="Nome ENS" error={errors.ensName?.message} inputProps={form.register('ensName')} />
+          <div className="sm:col-start-2 sm:row-start-3">
             <AvatarSection />
           </div>
           <Button type="submit" className="h-10 justify-self-start px-9" disabled={update.isPending}>
@@ -237,6 +240,7 @@ export function ProfilePage() {
   useTitle('Perfil')
   return (
     <div className="grid gap-8">
+      <MobileTopBar title="Meu perfil" />
       <h1 className="text-base">Perfil do colecionador</h1>
       <ProfileForm />
       <PasswordForm />
@@ -244,14 +248,38 @@ export function ProfilePage() {
   )
 }
 
-function WalletDialog({ slot, wallet, onClose, opener }: { slot: WalletSlot; wallet: Wallet | undefined; onClose: () => void; opener: HTMLElement | null }) {
+/** Sufixo fixo do nome ENS, como o seletor ".eth" do layout. */
+function EnsField({ label, error, inputProps }: { label: string; error?: string; inputProps: React.ComponentProps<'input'> }) {
+  return (
+    <Field label={label} error={error} hint="Opcional.">
+      {(aria) => (
+        <div className="flex gap-2.5">
+          <span aria-hidden="true" className="grid h-10 w-[78px] shrink-0 place-items-center rounded-[3px] border border-border text-[15px]">
+            .eth
+          </span>
+          <input {...aria} spellCheck={false} autoComplete="off" className={cn(inputClass, 'min-w-0 flex-1 rounded-[3px] border px-3 outline-none focus-visible:border-ring aria-invalid:border-destructive')} {...inputProps} />
+        </div>
+      )}
+    </Field>
+  )
+}
+
+function WalletForm({ slot, wallet, onClose }: { slot: WalletSlot; wallet: Wallet | undefined; onClose: () => void }) {
   const save = useSaveWallet()
   const [formError, setFormError] = useState<string | null>(null)
   const form = useForm({
     resolver: zodResolver(walletInputSchema),
-    defaultValues: { slot, label: wallet?.label ?? '', address: wallet?.address ?? '', network: wallet?.network ?? ('ethereum' as const) },
+    defaultValues: {
+      slot,
+      label: wallet?.label ?? '',
+      address: wallet?.address ?? '',
+      network: wallet?.network ?? ('ethereum' as const),
+      provider: wallet?.provider ?? ('metamask' as const),
+      ens: wallet?.ens ?? '',
+    },
   })
   const errors = form.formState.errors
+  const slotLabel = WALLET_SLOT_LABEL[slot].toLowerCase()
   const onSubmit = form.handleSubmit((input) => {
     setFormError(null)
     save.mutate(
@@ -262,63 +290,69 @@ function WalletDialog({ slot, wallet, onClose, opener }: { slot: WalletSlot; wal
           announce(wallet ? 'Carteira atualizada.' : 'Carteira cadastrada.')
           onClose()
         },
-        onError: (error) => setFormError(applyApiErrors(form, error, ['label', 'address', 'network'])),
+        onError: (error) => setFormError(applyApiErrors(form, error, ['label', 'address', 'network', 'provider', 'ens'])),
       },
     )
   })
   return (
-    <Dialog open onOpenChange={(open) => !open && onClose()}>
-      {/* Sem <DialogTrigger>, o Radix não sabe para onde devolver o foco: fazemos isso aqui. */}
-      <DialogContent
-        className="rounded-none border-0 border-b-[10px] border-primary bg-card"
-        onCloseAutoFocus={(event) => {
-          event.preventDefault()
-          opener?.focus()
-        }}
-      >
-        <DialogHeader>
-          <DialogTitle>
-            {wallet ? 'Editar' : 'Cadastrar'} carteira {WALLET_SLOT_LABEL[slot].toLowerCase()}
-          </DialogTitle>
-          <DialogDescription>O endereço é usado apenas na simulação de compra.</DialogDescription>
-        </DialogHeader>
-        <form onSubmit={onSubmit} noValidate className="grid gap-5">
-          {formError ? <Notice tone="error">{formError}</Notice> : null}
-          <TextField label="Apelido da carteira" required error={errors.label?.message} {...form.register('label')} />
-          <Field label="Rede" required error={errors.network?.message}>
-            {(aria) => (
-              <Controller
-                control={form.control}
-                name="network"
-                render={({ field }) => (
-                  <Select value={field.value} onValueChange={field.onChange}>
-                    <SelectTrigger {...aria} className={cn(inputClass, 'w-full data-[size=default]:h-10')}>
-                      <SelectValue placeholder="Selecione uma rede" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {networkIdSchema.options.map((network) => (
-                        <SelectItem key={network} value={network}>
-                          {NETWORKS[network].label}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                )}
-              />
+    <form onSubmit={onSubmit} noValidate aria-label={`${wallet ? 'Editar' : 'Cadastrar'} carteira ${slotLabel}`} className="grid gap-x-7 gap-y-6 sm:grid-cols-2">
+      {formError ? <Notice tone="error" className="sm:col-span-2">{formError}</Notice> : null}
+      <TextField label="Apelido da carteira" required autoFocus error={errors.label?.message} {...form.register('label')} />
+      <Field label="Rede" required error={errors.network?.message}>
+        {(aria) => (
+          <Controller
+            control={form.control}
+            name="network"
+            render={({ field }) => (
+              <Select value={field.value} onValueChange={field.onChange}>
+                <SelectTrigger {...aria} className={cn(inputClass, 'w-full data-[size=default]:h-10')}>
+                  <SelectValue placeholder="Selecione uma rede" />
+                </SelectTrigger>
+                <SelectContent>
+                  {networkIdSchema.options.map((network) => (
+                    <SelectItem key={network} value={network}>
+                      {NETWORKS[network].label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             )}
-          </Field>
-          <TextField label="Endereço da carteira" required placeholder="Endereço 0x da carteira" autoComplete="off" spellCheck={false} error={errors.address?.message} {...form.register('address')} />
-          <DialogFooter>
-            <Button type="button" variant="outline" onClick={onClose}>
-              Cancelar
-            </Button>
-            <Button type="submit" disabled={save.isPending}>
-              {save.isPending ? 'Salvando…' : 'Salvar carteira'}
-            </Button>
-          </DialogFooter>
-        </form>
-      </DialogContent>
-    </Dialog>
+          />
+        )}
+      </Field>
+      <TextField label="Endereço da carteira" required placeholder="Endereço 0x da carteira" autoComplete="off" spellCheck={false} error={errors.address?.message} {...form.register('address')} />
+      <Field label="Tipo de carteira" required error={errors.provider?.message}>
+        {(aria) => (
+          <Controller
+            control={form.control}
+            name="provider"
+            render={({ field }) => (
+              <Select value={field.value} onValueChange={field.onChange}>
+                <SelectTrigger {...aria} className={cn(inputClass, 'w-full data-[size=default]:h-10')}>
+                  <SelectValue placeholder="Selecione uma carteira" />
+                </SelectTrigger>
+                <SelectContent>
+                  {walletProviderSchema.options.map((provider) => (
+                    <SelectItem key={provider} value={provider}>
+                      {WALLET_PROVIDER_LABEL[provider]}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            )}
+          />
+        )}
+      </Field>
+      <EnsField label="Nome ENS" error={errors.ens?.message} inputProps={form.register('ens')} />
+      <div className="flex flex-wrap items-end gap-3 sm:col-span-2">
+        <Button type="submit" className="h-10 px-4" disabled={save.isPending}>
+          {save.isPending ? 'Salvando…' : 'Salvar carteira'}
+        </Button>
+        <Button type="button" variant="outline" className="h-10 border-primary" onClick={onClose}>
+          Cancelar
+        </Button>
+      </div>
+    </form>
   )
 }
 
@@ -326,15 +360,17 @@ export function WalletsPage() {
   useTitle('Carteiras')
   const wallets = useWallets()
   const [editing, setEditing] = useState<WalletSlot | null>(null)
-  const openerRef = useRef<HTMLElement | null>(null)
   const slots: WalletSlot[] = ['primary', 'secondary']
+  // Ao fechar o formulário, o foco volta para o botão que o abriu (ele é recriado ao fechar).
+  const close = (slot: WalletSlot) => {
+    setEditing(null)
+    requestAnimationFrame(() => document.getElementById(`wallet-${slot}-action`)?.focus())
+  }
 
   return (
     <div className="grid gap-8">
-      <div>
-        <h1 className="sr-only">Carteiras</h1>
-        <p className="text-sm tracking-wide text-muted-foreground">Estas carteiras ficam disponíveis no pagamento e para receber NFTs comprados.</p>
-      </div>
+      <MobileTopBar title="Carteiras" />
+      <h1 className="sr-only">Carteiras</h1>
       {wallets.isPending ? (
         <div className="grid gap-8" aria-busy="true" aria-label="Carregando carteiras">
           <Skeleton className="h-32 w-full" />
@@ -347,25 +383,33 @@ export function WalletsPage() {
           {slots.map((slot) => {
             const wallet = wallets.data.find((candidate) => candidate.slot === slot)
             const slotLabel = WALLET_SLOT_LABEL[slot].toLowerCase()
+            const open = editing === slot
             return (
-              <section key={slot} aria-labelledby={`wallet-${slot}`} className="grid gap-3" data-testid={`wallet-${slot}`}>
-                <div className="flex items-center justify-between gap-4">
-                  <h2 id={`wallet-${slot}`} className="text-base">
-                    Carteira {slotLabel}
-                  </h2>
-                  <button
-                    type="button"
-                    className="text-base font-medium text-highlight underline-offset-4 hover:underline"
-                    aria-label={`${wallet ? 'Editar' : 'Cadastrar'} carteira ${slotLabel}`}
-                    onClick={(event) => {
-                      openerRef.current = event.currentTarget
-                      setEditing(slot)
-                    }}
-                  >
-                    {wallet ? 'Editar' : 'Adicionar'}
-                  </button>
+              <section key={slot} aria-labelledby={`wallet-${slot}`} className="grid gap-4" data-testid={`wallet-${slot}`}>
+                <div className="flex items-start justify-between gap-4">
+                  <div>
+                    <h2 id={`wallet-${slot}`} className="text-base">
+                      Carteira {slotLabel}
+                    </h2>
+                    {slot === 'primary' ? (
+                      <p className="mt-1 text-sm tracking-wide text-muted-foreground">Estas carteiras ficam disponíveis no pagamento e para receber NFTs comprados.</p>
+                    ) : null}
+                  </div>
+                  {open ? null : (
+                    <button
+                      type="button"
+                      className="shrink-0 text-base font-medium text-highlight underline-offset-4 hover:underline"
+                      aria-label={`${wallet ? 'Editar' : 'Cadastrar'} carteira ${slotLabel}`}
+                      id={`wallet-${slot}-action`}
+                      onClick={() => setEditing(slot)}
+                    >
+                      {wallet ? 'Editar' : 'Adicionar'}
+                    </button>
+                  )}
                 </div>
-                {wallet ? (
+                {open ? (
+                  <WalletForm slot={slot} wallet={wallet} onClose={() => close(slot)} />
+                ) : wallet ? (
                   <dl className="grid gap-x-7 gap-y-4 bg-card p-5 text-[15px] sm:grid-cols-2">
                     <div>
                       <dt className="text-sm text-subtle">Apelido da carteira</dt>
@@ -375,9 +419,16 @@ export function WalletsPage() {
                       <dt className="text-sm text-subtle">Rede</dt>
                       <dd>Rede padrão: {NETWORKS[wallet.network].label}</dd>
                     </div>
-                    <div className="sm:col-span-2">
+                    <div>
                       <dt className="text-sm text-subtle">Endereço da carteira</dt>
                       <dd className="break-all text-muted-foreground">{wallet.address}</dd>
+                    </div>
+                    <div>
+                      <dt className="text-sm text-subtle">Tipo de carteira</dt>
+                      <dd>
+                        {WALLET_PROVIDER_LABEL[wallet.provider]}
+                        {wallet.ens ? ` · ${wallet.ens}.eth` : ''}
+                      </dd>
                     </div>
                   </dl>
                 ) : (
@@ -388,7 +439,6 @@ export function WalletsPage() {
           })}
         </div>
       )}
-      {editing ? <WalletDialog slot={editing} wallet={wallets.data?.find((candidate) => candidate.slot === editing)} onClose={() => setEditing(null)} opener={openerRef.current} /> : null}
     </div>
   )
 }

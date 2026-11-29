@@ -13,6 +13,8 @@ export const userSchema = z.object({
   name: z.string(),
   username: z.string(),
   email: z.string(),
+  /** Nome ENS sem o sufixo ".eth" (vazio quando não informado). */
+  ensName: z.string(),
   avatarUrl: z.string().nullable(),
   createdAt: z.string(),
 })

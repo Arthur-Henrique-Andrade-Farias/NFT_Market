@@ -27,6 +27,7 @@ test.describe('Perfil e carteiras', () => {
     await expect(profile.getByLabel('E-mail')).toHaveAttribute('aria-invalid', 'true')
 
     await profile.getByLabel('E-mail').fill('ana.lima@jungle.test')
+    await profile.getByLabel('Nome ENS').fill('ana-lima')
     await profile.getByRole('button', { name: 'Salvar perfil' }).click()
     await expect(page.getByRole('link', { name: 'Minha conta: Ana Souza Lima' })).toBeVisible()
 
@@ -34,6 +35,7 @@ test.describe('Perfil e carteiras', () => {
     await expect(profile.getByLabel('Nome de exibição')).toHaveValue('Ana Souza Lima')
     await expect(profile.getByLabel('Nome de usuário')).toHaveValue('ana.lima')
     await expect(profile.getByLabel('E-mail')).toHaveValue('ana.lima@jungle.test')
+    await expect(profile.getByLabel('Nome ENS')).toHaveValue('ana-lima')
   })
 
   test('avatar: validação do arquivo, envio, persistência e remoção', async ({ page }) => {
@@ -91,30 +93,44 @@ test.describe('Perfil e carteiras', () => {
     await expect(secondary).toContainText('Você ainda não adicionou uma carteira secundária.')
 
     await secondary.getByRole('button', { name: 'Cadastrar carteira secundária' }).click()
-    const dialog = page.getByRole('dialog', { name: 'Cadastrar carteira secundária' })
-    await dialog.getByRole('button', { name: 'Salvar carteira' }).click()
-    await expect(dialog.getByText('Informe um apelido para a carteira')).toBeVisible()
-    await expect(dialog.getByText('Endereço deve começar com 0x e ter 40 caracteres hexadecimais')).toBeVisible()
+    const form = page.getByRole('form', { name: 'Cadastrar carteira secundária' })
+    await expect(form.getByLabel('Apelido da carteira')).toBeFocused()
+    await form.getByRole('button', { name: 'Salvar carteira' }).click()
+    await expect(form.getByText('Informe um apelido para a carteira')).toBeVisible()
+    await expect(form.getByText('Endereço deve começar com 0x e ter 40 caracteres hexadecimais')).toBeVisible()
 
     // Endereço já usado por outro usuário: conflito 409 da API.
-    await dialog.getByLabel('Apelido da carteira').fill('Hot wallet')
-    await dialog.getByLabel('Endereço da carteira').fill('0xA11ce00000000000000000000000000000000002')
-    await dialog.getByRole('button', { name: 'Salvar carteira' }).click()
-    await expect(dialog.getByText('Este endereço já está cadastrado.')).toBeVisible()
+    await form.getByLabel('Apelido da carteira').fill('Hot wallet')
+    await form.getByLabel('Endereço da carteira').fill('0xA11ce00000000000000000000000000000000002')
+    await form.getByLabel('Nome ENS').fill('Nome Inválido')
+    await form.getByRole('button', { name: 'Salvar carteira' }).click()
+    await expect(form.getByText('Use letras minúsculas, números ou hífen')).toBeVisible()
+    await form.getByLabel('Nome ENS').fill('bruno-hot')
+    await form.getByRole('button', { name: 'Salvar carteira' }).click()
+    await expect(form.getByText('Este endereço já está cadastrado.')).toBeVisible()
 
-    await dialog.getByLabel('Endereço da carteira').fill('0xB0b0000000000000000000000000000000000002')
-    await dialog.getByRole('combobox', { name: 'Rede' }).click()
+    await form.getByLabel('Endereço da carteira').fill('0xB0b0000000000000000000000000000000000002')
+    await form.getByRole('combobox', { name: 'Rede' }).click()
     await page.getByRole('option', { name: 'Base' }).click()
-    await dialog.getByRole('button', { name: 'Salvar carteira' }).click()
-    await expect(dialog).toBeHidden()
+    await form.getByRole('combobox', { name: 'Tipo de carteira' }).click()
+    await page.getByRole('option', { name: 'WalletConnect' }).click()
+    await form.getByRole('button', { name: 'Salvar carteira' }).click()
+    await expect(form).toBeHidden()
     await expect(secondary).toContainText('Hot wallet')
     await expect(secondary).toContainText('Rede padrão: Base')
+    await expect(secondary).toContainText('WalletConnect · bruno-hot.eth')
 
-    // Edição da principal.
+    // Edição da principal; cancelar devolve o foco ao botão.
     const primary = page.getByTestId('wallet-primary')
-    await primary.getByRole('button', { name: 'Editar carteira principal' }).click()
-    const edit = page.getByRole('dialog', { name: 'Editar carteira principal' })
+    const editButton = primary.getByRole('button', { name: 'Editar carteira principal' })
+    await editButton.click()
+    const edit = page.getByRole('form', { name: 'Editar carteira principal' })
     await expect(edit.getByLabel('Apelido da carteira')).toHaveValue('Ledger')
+    await edit.getByRole('button', { name: 'Cancelar' }).click()
+    await expect(edit).toBeHidden()
+    await expect(editButton).toBeFocused()
+
+    await editButton.click()
     await edit.getByLabel('Apelido da carteira').fill('Ledger Nano')
     await edit.getByRole('button', { name: 'Salvar carteira' }).click()
     await expect(primary).toContainText('Ledger Nano')

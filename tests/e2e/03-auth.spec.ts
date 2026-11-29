@@ -1,4 +1,4 @@
-import { expect, login, logout, mock, test, USERS } from '../support/app'
+import { expect, expectSignedIn, login, logout, mock, test, USERS } from '../support/app'
 
 test.describe('Conta e sessão', () => {
   test('cadastro cria a conta, autentica e retorna ao fluxo anterior', async ({ page }) => {
@@ -10,7 +10,7 @@ test.describe('Conta e sessão', () => {
     await page.getByRole('button', { name: 'Criar perfil' }).click()
 
     await expect(page).toHaveURL(/\/nft\/ape-03/)
-    await expect(page.getByRole('link', { name: 'Minha conta: Carla Dias' })).toBeVisible()
+    await expectSignedIn(page, 'Carla Dias')
 
     // A senha nunca fica em claro nos dados simulados nem no navegador.
     const state = await mock<{ users: { email: string; hasPlainPassword: boolean }[] }>(page, 'GET', '/state')
@@ -19,7 +19,7 @@ test.describe('Conta e sessão', () => {
     expect(stored).not.toContain('Senha@789')
 
     // Sessão recuperável após refresh.
-    await page.reload()
+    await page.goto('/')
     await expect(page.getByRole('link', { name: 'Minha conta: Carla Dias' })).toBeVisible()
   })
 

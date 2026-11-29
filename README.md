@@ -132,12 +132,12 @@ npm run test:report      # relatório HTML em playwright-report/
 | `05-cart` | Quantidades, remoção, cupom, refresh, preservação ao autenticar |
 | `06-purchase` | Compra do catálogo ao recibo, snapshot do recibo, acesso a pedido alheio |
 | `07-payment-failures` | Recusa, clique repetido, timeout com idempotência, falha de rede, carteira recusada |
-| `08-account` | Perfil, avatar, senha, carteiras, erros de validação |
+| `08-account` | Perfil (com ENS), avatar, senha, carteiras (formulário na página), erros de validação |
 | `09-realtime-checkout` | `nft.updated` no catálogo, detalhe, carrinho e checkout; cotação desatualizada |
 | `10-realtime-resilience` | Duplicatas, eventos antigos, desconexão e retomada de pedido pendente |
 | `11-accessibility` | Teclado, foco em diálogo/drawer, validação, alt, overflow em 390/768/1440 |
 | `12-loading-and-recovery` | Skeletons com shimmer, retries, falha e recuperação, cenário pela URL |
-| `13-auth-dialog-and-tabbar` | Login/cadastro em diálogo (desktop), barra de atalhos (mobile) |
+| `13-auth-dialog-and-tabbar` | Login/cadastro em diálogo (desktop); navegação, barra de atalhos e ações fixas dos frames mobile |
 | `visual` | Baselines de início, detalhe, carrinho e pagamento |
 
 ## Lighthouse
@@ -152,12 +152,12 @@ Resultado versionado (mediana de 3 medições — detalhes e ambiente em [`light
 
 | Página | Perfil | Performance | Accessibility | Best Practices | SEO | LCP | CLS | TBT |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| Início | mobile | 92 | 100 | 100 | 100 | 3239 ms | 0,001 | 130 ms |
-| Início | desktop | 100 | 100 | 100 | 100 | 816 ms | 0 | 0 ms |
-| Detalhe do NFT | mobile | 90 | 100 | 100 | 100 | 3397 ms | 0 | 159 ms |
-| Detalhe do NFT | desktop | 100 | 100 | 100 | 100 | 747 ms | 0 | 0 ms |
+| Início | mobile | 91 | 100 | 100 | 100 | 3300 ms | 0 | 142 ms |
+| Início | desktop | 100 | 100 | 100 | 100 | 707 ms | 0 | 0 ms |
+| Detalhe do NFT | mobile | 94 | 100 | 100 | 100 | 3033 ms | 0 | 105 ms |
+| Detalhe do NFT | desktop | 100 | 100 | 100 | 100 | 651 ms | 0 | 0 ms |
 
-As 16 metas foram atingidas. O detalhe em mobile passa exatamente no limite (três medições em 90); a análise do que limita esse número está em [`ARCHITECTURE.md`](./ARCHITECTURE.md#performance).
+As 16 metas foram atingidas. A análise do que limita as pontuações em mobile está em [`ARCHITECTURE.md`](./ARCHITECTURE.md#performance).
 
 ## Deploy
 

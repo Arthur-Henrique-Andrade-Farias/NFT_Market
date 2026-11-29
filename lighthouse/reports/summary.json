@@ -1,6 +1,6 @@
 {
   "environment": {
-    "date": "2026-11-29T18:00:01.584Z",
+    "date": "2026-11-29T19:18:14.360Z",
     "lighthouse": "13.6.0",
     "chromeLauncher": "1.2.3",
     "vite": "8.4.0",
@@ -29,14 +29,14 @@
         {
           "run": 1,
           "scores": {
-            "performance": 94,
+            "performance": 90,
             "accessibility": 100,
             "best-practices": 100,
             "seo": 100
           },
-          "lcpMs": 2838,
-          "cls": 0.001,
-          "tbtMs": 130
+          "lcpMs": 3359,
+          "cls": 0,
+          "tbtMs": 165
         },
         {
           "run": 2,
@@ -46,33 +46,33 @@
             "best-practices": 100,
             "seo": 100
           },
-          "lcpMs": 3252,
-          "cls": 0.001,
-          "tbtMs": 133
+          "lcpMs": 3224,
+          "cls": 0,
+          "tbtMs": 142
         },
         {
           "run": 3,
           "scores": {
-            "performance": 92,
+            "performance": 91,
             "accessibility": 100,
             "best-practices": 100,
             "seo": 100
           },
-          "lcpMs": 3239,
-          "cls": 0.001,
-          "tbtMs": 100
+          "lcpMs": 3300,
+          "cls": 0,
+          "tbtMs": 127
         }
       ],
       "median": {
         "scores": {
-          "performance": 92,
+          "performance": 91,
           "accessibility": 100,
           "best-practices": 100,
           "seo": 100
         },
-        "lcpMs": 3239,
-        "cls": 0.001,
-        "tbtMs": 130
+        "lcpMs": 3300,
+        "cls": 0,
+        "tbtMs": 142
       }
     },
     {
@@ -89,7 +89,7 @@
             "best-practices": 100,
             "seo": 100
           },
-          "lcpMs": 819,
+          "lcpMs": 707,
           "cls": 0,
           "tbtMs": 0
         },
@@ -101,7 +101,7 @@
             "best-practices": 100,
             "seo": 100
           },
-          "lcpMs": 815,
+          "lcpMs": 707,
           "cls": 0,
           "tbtMs": 0
         },
@@ -113,7 +113,7 @@
             "best-practices": 100,
             "seo": 100
           },
-          "lcpMs": 816,
+          "lcpMs": 708,
           "cls": 0,
           "tbtMs": 0
         }
@@ -125,7 +125,7 @@
           "best-practices": 100,
           "seo": 100
         },
-        "lcpMs": 816,
+        "lcpMs": 707,
         "cls": 0,
         "tbtMs": 0
       }
@@ -139,50 +139,50 @@
         {
           "run": 1,
           "scores": {
-            "performance": 90,
+            "performance": 93,
             "accessibility": 100,
             "best-practices": 100,
             "seo": 100
           },
-          "lcpMs": 3397,
+          "lcpMs": 3042,
           "cls": 0,
-          "tbtMs": 140
+          "tbtMs": 130
         },
         {
           "run": 2,
           "scores": {
-            "performance": 90,
+            "performance": 94,
             "accessibility": 100,
             "best-practices": 100,
             "seo": 100
           },
-          "lcpMs": 3397,
+          "lcpMs": 3033,
           "cls": 0,
-          "tbtMs": 159
+          "tbtMs": 105
         },
         {
           "run": 3,
           "scores": {
-            "performance": 90,
+            "performance": 94,
             "accessibility": 100,
             "best-practices": 100,
             "seo": 100
           },
-          "lcpMs": 3400,
+          "lcpMs": 3027,
           "cls": 0,
-          "tbtMs": 167
+          "tbtMs": 95
         }
       ],
       "median": {
         "scores": {
-          "performance": 90,
+          "performance": 94,
           "accessibility": 100,
           "best-practices": 100,
           "seo": 100
         },
-        "lcpMs": 3397,
+        "lcpMs": 3033,
         "cls": 0,
-        "tbtMs": 159
+        "tbtMs": 105
       }
     },
     {
@@ -199,19 +199,19 @@
             "best-practices": 100,
             "seo": 100
           },
-          "lcpMs": 747,
+          "lcpMs": 650,
           "cls": 0,
           "tbtMs": 0
         },
         {
           "run": 2,
           "scores": {
-            "performance": 99,
+            "performance": 100,
             "accessibility": 100,
             "best-practices": 100,
             "seo": 100
           },
-          "lcpMs": 887,
+          "lcpMs": 654,
           "cls": 0,
           "tbtMs": 0
         },
@@ -223,7 +223,7 @@
             "best-practices": 100,
             "seo": 100
           },
-          "lcpMs": 744,
+          "lcpMs": 651,
           "cls": 0,
           "tbtMs": 0
         }
@@ -235,7 +235,7 @@
           "best-practices": 100,
           "seo": 100
         },
-        "lcpMs": 747,
+        "lcpMs": 651,
         "cls": 0,
         "tbtMs": 0
       }

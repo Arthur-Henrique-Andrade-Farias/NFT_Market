@@ -1,11 +1,10 @@
 import { Link, useNavigate, useRouterState } from '@tanstack/react-router'
-import { LogIn, LogOut, Menu, Search, ShoppingCart, User as UserIcon } from 'lucide-react'
+import { LogIn, Search, ShoppingCart, User as UserIcon } from 'lucide-react'
 import { lazy, Suspense, useRef, useState } from 'react'
 import { signOut } from '@/auth/session'
 import { useAuth } from '@/auth/session-store'
 import type { AuthMode } from '@/components/auth/AuthDialog'
 import { Button } from '@/components/ui/button'
-import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet'
 import { useCart } from '@/features/cart'
 import { toast } from '@/lib/notify'
 import { cn } from '@/lib/utils'
@@ -30,9 +29,7 @@ export function Header() {
   const { status, user } = useAuth()
   const cart = useCart()
   const navigate = useNavigate()
-  const href = useRouterState({ select: (state) => state.location.href })
   const pathname = useRouterState({ select: (state) => state.location.pathname })
-  const [menuOpen, setMenuOpen] = useState(false)
   const [authMode, setAuthMode] = useState<AuthMode | null>(null)
   const entryRef = useRef<HTMLButtonElement>(null)
   const count = cart.data?.summary.itemCount ?? 0
@@ -42,7 +39,6 @@ export function Header() {
   const isHome = pathname === '/'
 
   const handleLogout = async () => {
-    setMenuOpen(false)
     await signOut()
     toast.success('Você saiu da sua conta.')
     await navigate({ to: '/' })
@@ -51,40 +47,11 @@ export function Header() {
   return (
     <header className="sticky top-0 z-40 bg-background/95 backdrop-blur">
       <div className="mx-auto flex h-[68px] max-w-[1200px] items-center gap-4 border-b border-primary/30 px-4 sm:px-6 xl:mx-auto xl:px-0">
-        <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
-          <SheetTrigger asChild>
-            <Button variant="ghost" size="icon" className="md:hidden" aria-label="Abrir menu">
-              <Menu aria-hidden="true" />
-            </Button>
-          </SheetTrigger>
-          <SheetContent side="left" className="w-72">
-            <SheetHeader>
-              <SheetTitle>Menu</SheetTitle>
-              <SheetDescription>Navegação principal</SheetDescription>
-            </SheetHeader>
-            <nav aria-label="Principal (menu)" className="grid gap-4 px-4">
-              <Link to="/" onClick={() => setMenuOpen(false)}>Início</Link>
-              <Link to="/" hash="catalogo" onClick={() => setMenuOpen(false)}>Mercado</Link>
-              {status === 'authenticated' ? (
-                <>
-                  <Link to="/account/profile" onClick={() => setMenuOpen(false)}>Meu perfil</Link>
-                  <Link to="/account/wallets" onClick={() => setMenuOpen(false)}>Carteiras</Link>
-                  <Link to="/orders" onClick={() => setMenuOpen(false)}>Pedidos</Link>
-                  <Link to="/favorites" onClick={() => setMenuOpen(false)}>Lista de interesse</Link>
-                  <Button variant="outline" className="mt-2 justify-start" onClick={handleLogout}>
-                    <LogOut aria-hidden="true" /> Sair
-                  </Button>
-                </>
-              ) : null}
-            </nav>
-          </SheetContent>
-        </Sheet>
-
         <Link to="/" className="text-sm font-bold tracking-[0.12em]" aria-label="Kurio — página inicial">
           KURIO
         </Link>
 
-        <nav aria-label="Principal" className="mx-auto hidden h-full items-stretch gap-10 md:flex">
+        <nav aria-label="Principal" className="mx-auto flex h-full items-stretch gap-10">
           <Link to="/" className={cn(navItem, isHome && navActive)} aria-current={isHome ? 'page' : undefined}>
             Início
           </Link>
@@ -95,8 +62,8 @@ export function Header() {
           <UnavailableItem>Aprenda</UnavailableItem>
         </nav>
 
-        <div className="ml-auto flex items-center gap-3 md:ml-0">
-          <Button asChild variant="ghost" size="icon" className="hidden md:inline-flex">
+        <div className="flex items-center gap-3">
+          <Button asChild variant="ghost" size="icon">
             <Link to="/" hash="catalogo" aria-label="Buscar NFTs no catálogo">
               <Search aria-hidden="true" className="size-5" />
             </Link>
@@ -120,25 +87,18 @@ export function Header() {
                   ) : (
                     <UserIcon aria-hidden="true" />
                   )}
-                  <span className="hidden truncate sm:inline" data-testid="header-user">{user.name.split(' ')[0]}</span>
+                  <span className="truncate" data-testid="header-user">{user.name.split(' ')[0]}</span>
                 </Link>
               </Button>
-              <Button variant="outline" size="sm" className="hidden md:inline-flex" onClick={handleLogout}>
+              <Button variant="outline" size="sm" onClick={handleLogout}>
                 Sair
               </Button>
             </>
           ) : onAuthPage ? null : (
-            <>
-              {/* Desktop: diálogo sobre a página atual (como no Figma). Mobile: tela cheia em /login. */}
-              <Button ref={entryRef} className="hidden text-base md:inline-flex" data-testid="auth-entry" onClick={() => setAuthMode('login')}>
-                <LogIn aria-hidden="true" className="size-5" /> Entrar
-              </Button>
-              <Button asChild className="text-base md:hidden">
-                <Link to="/login" search={{ redirect: href }} data-testid="auth-entry">
-                  <LogIn aria-hidden="true" className="size-5" /> Entrar
-                </Link>
-              </Button>
-            </>
+            // Diálogo sobre a página atual, como nos frames desktop.
+            <Button ref={entryRef} className="text-base" data-testid="auth-entry" onClick={() => setAuthMode('login')}>
+              <LogIn aria-hidden="true" className="size-5" /> Entrar
+            </Button>
           )}
         </div>
       </div>

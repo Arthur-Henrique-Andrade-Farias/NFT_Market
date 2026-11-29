@@ -58,13 +58,28 @@ export async function login(page: Page, user: { email: string; password: string;
   await page.getByLabel('E-mail').fill(user.email)
   await page.getByLabel('Senha').fill(user.password)
   await page.getByRole('button', { name: 'Entrar' }).click()
-  await expect(page.getByRole('link', { name: `Minha conta: ${user.name}` })).toBeVisible()
+  await expectSignedIn(page, user.name)
+}
+
+/**
+ * Confirma que há sessão. No desktop o cabeçalho mostra a conta em toda tela;
+ * no mobile (sem cabeçalho global) a conta só aparece nas telas com barra de
+ * atalhos, então a verificação usa a sessão persistida.
+ */
+export async function expectSignedIn(page: Page, name: string) {
+  if (!isMobile(page)) {
+    await expect(page.getByRole('link', { name: `Minha conta: ${name}` })).toBeVisible()
+    return
+  }
+  await expect(page).not.toHaveURL(/\/(login|signup)/)
+  await expect.poll(() => page.evaluate(() => localStorage.getItem('jm:session-token') !== null)).toBe(true)
 }
 
 export async function logout(page: Page) {
   if (isMobile(page)) {
-    await page.getByRole('button', { name: 'Abrir menu' }).click()
-    await page.getByRole('dialog').getByRole('button', { name: 'Sair', exact: true }).click()
+    // No mobile não há cabeçalho global: sair fica no menu "Meu perfil".
+    await page.goto('/account/profile')
+    await page.getByRole('button', { name: 'Sair da conta' }).click()
   } else {
     await page.getByRole('button', { name: 'Sair', exact: true }).click()
   }
@@ -80,6 +95,8 @@ export async function addToCart(page: Page, nftId: string, options: { edition?: 
   for (let index = 1; index < (options.quantity ?? 1); index++) {
     await page.getByRole('button', { name: 'Aumentar quantidade' }).click()
   }
+  // O contador só é confiável depois de o carrinho atual ter sido carregado.
+  await page.waitForLoadState('networkidle')
   const badge = page.getByTestId('cart-count')
   const before = (await badge.count()) > 0 ? Number(await badge.textContent()) : 0
   await add.click()

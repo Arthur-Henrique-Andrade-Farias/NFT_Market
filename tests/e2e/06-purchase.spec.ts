@@ -9,7 +9,7 @@ test.describe('Compra completa', () => {
     await closeFilters(page)
     await page.getByTestId('catalog-grid').getByRole('link', { name: 'Neon Vessel #003' }).click()
     await page.getByRole('button', { name: 'Aumentar quantidade' }).click()
-    await page.getByRole('button', { name: 'Comprar', exact: true }).click()
+    await page.getByRole('button', { name: /^Comprar( NFT)?$/ }).click()
     await expect(page).toHaveURL(/\/cart/)
 
     // Um segundo item fica no carrinho para provar que só o comprado... é tudo comprado junto.
@@ -35,8 +35,10 @@ test.describe('Compra completa', () => {
     await expect(page.getByText('Conecte a carteira na rede selecionada antes de revisar o pedido.')).toBeVisible()
 
     // Carteira cadastrada, aplicativo de carteira, rede e conexão simulada (com desconexão).
-    await page.getByLabel('Coinbase Wallet').check()
     await page.getByLabel(/Reserva/).check()
+    // A carteira sugere o aplicativo cadastrado nela; o colecionador pode trocar.
+    await expect(page.getByLabel('WalletConnect')).toBeChecked()
+    await page.getByLabel('Coinbase Wallet').check()
     await page.getByRole('combobox', { name: 'Rede' }).click()
     await page.getByRole('option', { name: 'Arbitrum' }).click()
     await expect(page.getByTestId('summary-fee')).toHaveText('0,0009 ETH')
@@ -62,7 +64,14 @@ test.describe('Compra completa', () => {
     await expect(page).toHaveURL(/\/orders\/JG-1001/)
     await expect(page.getByTestId('order-title')).toHaveText('Seus NFTs agora estão na sua carteira')
     await expect(page.getByTestId('order-status')).toHaveAttribute('data-status', 'confirmed')
-    await expect(page.getByTestId('tx-hash')).toHaveText(/^0x[0-9a-f]{64}$/)
+    await expect(page.getByTestId('tx-hash-short')).toHaveText(/^0x[0-9a-f]{4}…[0-9a-f]{4}$/)
+    // "Ver no Etherscan" abre o explorador simulado, sem sair do site.
+    await page.getByRole('button', { name: 'Ver no Etherscan' }).click()
+    const explorer = page.getByRole('dialog', { name: 'Etherscan (simulado)' })
+    await expect(explorer.getByTestId('tx-hash')).toHaveText(/^0x[0-9a-f]{64}$/)
+    await expect(explorer).toContainText('Arbitrum')
+    await page.keyboard.press('Escape')
+    await expect(explorer).toBeHidden()
     await expect(page.getByTestId('order-view')).toContainText('Coinbase Wallet')
     await expect(page.getByTestId('receipt-item')).toHaveCount(1)
     await expect(page.getByTestId('receipt-item')).toContainText('Neon Vessel #003')

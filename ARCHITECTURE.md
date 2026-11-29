@@ -220,7 +220,7 @@ Sobre cookies: o alias de `tldts` (ver Performance) simplifica a checagem de dom
 ### Decisões de UX
 
 - Login e cadastro existem de duas formas, com os mesmos formulários: no **desktop**, o botão "Entrar" do cabeçalho abre um **diálogo sobre a página atual** com as abas "Entrar | Criar conta" (como nos frames) e o usuário continua onde estava; no **mobile**, são telas cheias (`/login`, `/signup`). As rotas são ainda o destino dos redirecionamentos de fluxos privados, o que garante acesso direto, refresh e retorno ao destino original.
-- Em telas pequenas há uma **barra de atalhos fixa** no rodapé (início, favoritos, carrinho, conta); o menu lateral continua disponível para pedidos, carteiras e sair.
+- Em telas pequenas a navegação é a **barra inferior** do frame (início, favoritos, explorar, carrinho, conta) nas telas que a preveem; detalhe, carrinho e pagamento têm barra superior com "voltar" e suas próprias ações no rodapé. Pedidos, carteiras e sair ficam no menu "Meu perfil".
 - O pagamento é uma página com o perfil do colecionador e a carteira à esquerda e, à direita, os NFTs, os valores, o aplicativo de carteira e o botão — como no frame —, com uma etapa de revisão antes de confirmar.
 - Links do rodapé para páginas fora do escopo (suporte, ofertas, downloads…) são texto, e a newsletter fica desabilitada com aviso: nada fora do escopo aparenta funcionar.
 - O explorador de blocos é exibido como texto "simulado (não navegável)".
@@ -238,47 +238,46 @@ O layout foi lido pela **API oficial do Figma** (estrutura dos 15 frames, textos
 | Marca, navegação e textos | Kurio; Início / Mercado / Criadores / Aprenda; textos de hero, banners, rodapé, formulários e confirmação |
 | Estrutura das telas | Início, detalhe, carrinho, pagamento, confirmação, login/cadastro (diálogo no desktop, tela cheia no mobile), perfil e carteiras |
 
-Desvios conscientes (todos por requisito do enunciado, acessibilidade ou escopo):
+Os frames mobile são implementados como desenhados: abaixo de 768 px não há cabeçalho global; a Início tem a busca com o botão de filtros no topo, o hero em cartão e a barra inferior com o botão central; detalhe, carrinho e pagamento têm barra superior com "voltar" e as ações fixas ou em pílula no rodapé; login e cadastro são telas cheias.
+
+Desvios que permanecem (todos por requisito do enunciado, acessibilidade ou escopo):
 
 | Item | Desvio e motivo |
 | --- | --- |
-| Galeria do detalhe | O arquivo traz uma única arte por NFT (as 4 miniaturas são iguais). Para a galeria ser funcional, as miniaturas são recortes da mesma arte (retrato, close, figurino, espelhado) |
-| Catálogo | Além do layout, há campo de busca no desktop, contagem de resultados, "Limpar filtros" e "Somente disponíveis" — exigidos pelo enunciado (busca e filtros na URL). As contagens das coleções refletem as fixtures (36 NFTs), não os números ilustrativos do frame |
+| Galeria do detalhe | O arquivo traz uma única arte por NFT (as 4 miniaturas são iguais). Para a galeria ser funcional, as miniaturas são recortes da mesma arte (retrato, close, figurino, espelhado). No mobile, onde o frame não mostra miniaturas, elas ficam em uma linha sob a imagem |
+| Catálogo | Além do layout, há campo de busca no desktop, contagem de resultados, "Limpar filtros" e "Somente disponíveis" — exigidos pelo enunciado (busca e filtros na URL). As contagens das coleções refletem as fixtures (36 NFTs), não os números ilustrativos do frame. No mobile a ordenação fica logo abaixo das abas (o frame não a mostra, mas o enunciado a exige) |
 | Filtros | As linhas de "Coleções" e "Rede" têm a aparência do layout, mas são checkboxes (filtros combináveis) e mostram um "✓" quando ativas, para o estado não depender só de cor |
-| Selos de raridade no card | Aparecem em todos os tamanhos de tela (no arquivo, só no frame mobile) |
-| Criadores, Aprenda, Diário da Cunhagem, rodapé, newsletter, login social, itens "Atividade/Ofertas/Arquivos baixados/Suporte" | Fora do escopo: aparecem como no layout, mas desabilitados ou como texto ("Em breve", "indisponível nesta demonstração"), sem aparentar sucesso |
-| "Compartilhar" e aba "Avaliações" no detalhe | Fora do escopo; não foram incluídos. A nota e a contagem de avaliações são exibidas |
-| Pagamento | O frame tem campos redundantes para uma simulação (ENS, "nome do perfil", "usar outra carteira"). Foram mantidos nome de exibição, nome de usuário, e-mail, código de indicação e observação; a carteira vem das cadastradas (como no frame mobile), com rede e aplicativo de carteira. Há uma etapa de **revisão** antes de confirmar, exigida pelo enunciado |
-| Confirmação | "Ver no Etherscan" virou "Copiar hash da transação", com o endereço do explorador como texto: o explorador é simulado e não deve parecer navegável. Também mostra número e status do pedido |
-| Carteiras | O frame edita em formulário na própria página; aqui cadastro e edição abrem em diálogo, com os mesmos campos essenciais (apelido, rede, endereço) |
-| Perfil | Sem "Nome ENS" e "Apelido da carteira" (não se aplicam ao perfil nesta simulação); perfil e senha são salvos por botões separados |
+| Criadores, Aprenda, Diário da Cunhagem, colunas do rodapé, newsletter, login social, itens "Atividade/Ofertas/Arquivos baixados/Suporte" | Fora do escopo declarado no enunciado: aparecem como no layout, mas desabilitados ou como texto ("Em breve", "indisponível nesta demonstração"), sem aparentar sucesso |
+| Pagamento | O frame desktop repete campos da carteira (endereço, tipo, ENS) que aqui vêm das carteiras cadastradas, como manda o enunciado e como mostra o frame mobile. Há uma etapa de **revisão** antes de confirmar, também exigida pelo enunciado |
+| Carteiras | Formulário na própria página, como no frame, com apelido, rede, endereço, tipo de carteira e nome ENS. Os campos do frame que repetem dados do perfil (nome de exibição, e-mail, código de indicação) não foram duplicados |
+| Confirmação | "Ver no Etherscan" abre um explorador **simulado** em diálogo, dentro do próprio site (o enunciado define os links de exploração como simulados). Também mostra número e status do pedido |
+| Perfil | Sem "Apelido da carteira" (pertence à tela de carteiras); perfil e senha são salvos por botões separados |
 | Menu "Meu perfil" | Inclui "Pedidos" (necessário para recuperar pedidos pendentes), que não existe no frame |
-| Cabeçalho autenticado | O frame só mostra o estado "Entrar"; autenticado, exibe o nome (link para o perfil) e "Sair" |
-| Mobile | Os frames mobile têm cabeçalho próprio por tela (busca no topo, botão voltar). Foi mantido um cabeçalho único responsivo com menu, mais a barra inferior de atalhos, a busca com botão de filtros e as telas cheias de login/cadastro. O botão central flutuante da barra não foi reproduzido |
+| Cabeçalho autenticado (desktop) | O frame só mostra o estado "Entrar"; autenticado, exibe o nome (link para o perfil) e "Sair" |
 | Logotipos de redes sociais e Google/Facebook | Substituídos por glifos/texto (o pacote de ícones usado não inclui marcas) |
 
-Ajustes de acessibilidade em relação ao layout: campos de login/cadastro mantêm rótulo para leitores de tela (o layout só tem placeholder); foco visível em todos os controles; `prefers-reduced-motion` respeitado.
+Ajustes de acessibilidade em relação ao layout: campos de login/cadastro mantêm rótulo para leitores de tela (o layout só tem placeholder); foco visível em todos os controles; `prefers-reduced-motion` respeitado; no mobile os avisos (toasts) aparecem abaixo da barra superior para não cobrir "voltar" e "favoritar".
 
 ## Performance
 
 Medidas em [`lighthouse/reports/summary.md`](./lighthouse/reports/summary.md). O que foi feito:
 
-- rotas com code splitting; Início e detalhe (portas de entrada) no bundle inicial, as seções dependentes de dados da Início em chunk próprio;
-- hero estático com `preload` e `fetchpriority="high"`; imagens com dimensões fixas e `loading="lazy"` fora da primeira dobra;
-- `socket.io-client`, toasts e formulários de autenticação carregados sob demanda;
-- a casca da aplicação renderiza antes de a camada de mocks iniciar; as chamadas de rede aguardam um "portão" até os mocks ficarem prontos;
+- rotas com code splitting; Início e detalhe (portas de entrada) no bundle inicial; as seções dependentes de dados da Início em chunk próprio;
+- hero estático com `preload` por viewport e `fetchpriority="high"`; imagens em WebP com `srcset`, dimensões fixas e `loading="lazy"` fora da primeira dobra;
+- `socket.io-client`, toasts, formulários de autenticação, painel de filtros (Slider/Select/Sheet) e painel do Mock Lab carregados sob demanda; no mobile a ordenação usa o seletor nativo do sistema;
+- a casca da aplicação renderiza sem esperar a camada de mocks; as chamadas de rede aguardam um "portão" até os mocks ficarem prontos;
+- o chunk dos mocks recebe um `modulepreload` gerado no build (`vite.config.ts`), para ser baixado em paralelo com o bundle principal;
 - dados buscados no `loader` da rota, em paralelo com a navegação;
 - `min-height` no conteúdo e skeletons dimensionados: CLS ≈ 0;
 - bundle dos mocks reduzido de ~176 kB para ~61 kB (gzip): o MSW depende de `tough-cookie`, que importa `tldts` com a lista pública de sufixos inteira só para validar domínios de cookies. Como a aplicação não usa cookies, `tldts` é trocado por um substituto de poucas linhas via alias do Vite (`src/mocks/shims/tldts.ts`). Vale para o build entregue, não só para a auditoria.
 
-### O que limita a Performance do detalhe em mobile (90, meta ≥ 90)
+### O que limita a Performance em mobile
 
-Todas as metas foram atingidas, mas esta **exatamente no limite** (três medições em 90), então fica registrado o que a limita:
+Todas as metas foram atingidas (Início 91, detalhe 94). As pontuações em mobile são as mais sensíveis, então fica registrado o que as limita:
 
-- O maior elemento da tela (imagem da galeria) depende dos dados do NFT. No perfil mobile simulado (CPU 4× mais lenta, Slow 4G), antes dele o navegador precisa baixar e executar o bundle da aplicação (~143 kB gzip) e a camada de mocks (~61 kB gzip), registrar o service worker e só então chamar a API e baixar a imagem. Isso resulta em LCP ≈ 3,4 s com TBT ≈ 160 ms.
-- Antes da redução do bundle dos mocks, a mesma página media 88.
-- O LCP observado sem throttling fica em torno de 0,2–0,3 s; os 3,4 s são a estimativa do modelo de throttling simulado.
-- A Início tem mais folga (92) porque seu maior elemento (hero) é estático e pinta antes de os mocks carregarem.
+- No layout mobile o maior elemento da primeira dobra depende de dados (o primeiro card do catálogo na Início; a imagem da galeria no detalhe). No perfil simulado (CPU 4× mais lenta, Slow 4G), antes dele o navegador precisa baixar e executar o bundle da aplicação (~187 kB gzip) e a camada de mocks (~61 kB gzip), registrar o service worker e só então chamar a API. Isso resulta em LCP ≈ 3,0–3,3 s e TBT ≈ 100–140 ms.
+- As medições individuais variam alguns pontos (Início: 90–92; detalhe: 93–94), por isso a auditoria usa a mediana de três.
+- O LCP observado sem throttling fica abaixo de 1 s; os valores acima são a estimativa do modelo de throttling simulado.
 - Com uma API real, a camada de mocks sai inteira do caminho crítico.
 
 A auditoria usa `scripts/serve.mjs`, um servidor estático com brotli/gzip e cache imutável em `/assets`, equivalente ao comportamento de Vercel, Netlify e Cloudflare Pages. Nenhuma funcionalidade, imagem ou fonte é removida para a auditoria.
@@ -286,6 +285,7 @@ A auditoria usa `scripts/serve.mjs`, um servidor estático com brotli/gzip e cac
 ## Limitações conhecidas
 
 - Deploy não realizado nesta entrega (depende de conta do candidato); a configuração está pronta (`vercel.json`, `public/_redirects`).
+- O explorador de blocos e o login social são simulados/desabilitados; os links de compartilhamento do detalhe (LinkedIn, e-mail, X) são reais e abrem em nova aba.
 - Baselines visuais geradas em Linux/Chromium; outro sistema operacional exige regerá-las.
 - Mocks por aba: o estado REST é compartilhado entre abas (localStorage), mas os eventos Socket.IO não.
 - O avatar é guardado como data URL no "banco" simulado (limite de 512 KB).

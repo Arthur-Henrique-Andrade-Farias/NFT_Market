@@ -1,145 +1,23 @@
 import { Link, useNavigate, useSearch } from '@tanstack/react-router'
 import { ArrowRight, ChevronLeft, ChevronRight, Search, SlidersHorizontal, X } from 'lucide-react'
-import { useEffect, useId, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { NftCard, NftCardSkeleton } from '@/components/NftCard'
 import { NftImage } from '@/components/NftImage'
 import { EmptyState, ErrorState, RefreshingBadge } from '@/components/states'
 import { Button } from '@/components/ui/button'
-import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet'
 import { Skeleton } from '@/components/ui/skeleton'
-import { Slider } from '@/components/ui/slider'
-import { CATALOG_TAB_LABEL, catalogTabSchema, LISTING_NETWORK_LABEL, SORT_LABEL, sortSchema, type NftListResponse, type NftSort } from '@/contracts'
+import { CATALOG_TAB_LABEL, catalogTabSchema, SORT_LABEL, sortSchema, type NftSort } from '@/contracts'
 import { useNftList } from '@/features/catalog'
-import { formatEth } from '@/lib/eth'
+import { useIsMobile, useMediaQuery } from '@/lib/use-is-mobile'
 import { cn } from '@/lib/utils'
-import { ethToMilli, hasActiveFilters, milliToEth, searchToQuery, toggleInList, type HomeSearch } from './home-search'
+import { hasActiveFilters, searchToQuery, type HomeSearch } from './home-search'
 
-interface FiltersProps {
-  search: HomeSearch
-  facets: NftListResponse['facets'] | undefined
-  update: (patch: Partial<HomeSearch>) => void
-}
-
-/** Linha de filtro do layout: texto + contagem, com semântica de checkbox. */
-function FilterRow({ label, count, checked, onToggle }: { label: string; count: number; checked: boolean; onToggle: () => void }) {
-  return (
-    <button
-      type="button"
-      role="checkbox"
-      aria-checked={checked}
-      onClick={onToggle}
-      className={cn('flex w-full items-center justify-between gap-2 rounded-sm px-3 py-2.5 text-left text-[15px] tracking-wide transition-colors hover:text-highlight', checked ? 'font-bold text-highlight' : 'text-muted-foreground')}
-    >
-      <span>
-        <span aria-hidden="true">{checked ? '✓ ' : ''}</span>
-        {label}
-      </span>
-      <span className="font-bold text-highlight" aria-label={`${count} resultados`}>
-        ({count})
-      </span>
-    </button>
-  )
-}
-
-function PriceFilter({ search, facets, update }: FiltersProps) {
-  const bounds: [number, number] = facets ? [Math.floor(ethToMilli(facets.priceRange.min)), Math.ceil(ethToMilli(facets.priceRange.max))] : [0, 1000]
-  const applied: [number, number] = [search.min ? ethToMilli(search.min) : bounds[0], search.max ? ethToMilli(search.max) : bounds[1]]
-  const [range, setRange] = useState<[number, number]>(applied)
-  const appliedKey = `${applied[0]}-${applied[1]}`
-  // Quando a URL muda (voltar/avançar, limpar filtros), o controle acompanha.
-  const [lastApplied, setLastApplied] = useState(appliedKey)
-  if (lastApplied !== appliedKey) {
-    setLastApplied(appliedKey)
-    setRange(applied)
-  }
-  const dirty = range[0] !== applied[0] || range[1] !== applied[1]
-
-  return (
-    <fieldset className="grid gap-4">
-      <legend className="mb-4 text-lg font-bold">Faixa de preço</legend>
-      <div className="px-3">
-        <Slider
-          min={bounds[0]}
-          max={bounds[1]}
-          step={5}
-          value={range}
-          minStepsBetweenThumbs={1}
-          onValueChange={(value) => setRange([value[0] ?? bounds[0], value[1] ?? bounds[1]])}
-          aria-label="Faixa de preço em ETH"
-          disabled={!facets}
-        />
-      </div>
-      <p className="px-3 text-sm text-foreground" data-testid="price-range-label">
-        Preço: {formatEth(milliToEth(range[0])).replace(' ETH', '')} - {formatEth(milliToEth(range[1]))}
-      </p>
-      <Button
-        type="button"
-        className="ml-3 h-9 justify-self-start px-3 text-base"
-        disabled={!dirty}
-        onClick={() =>
-          update({
-            min: range[0] > bounds[0] ? milliToEth(range[0]) : undefined,
-            max: range[1] < bounds[1] ? milliToEth(range[1]) : undefined,
-          })
-        }
-      >
-        Aplicar
-      </Button>
-    </fieldset>
-  )
-}
-
-function Filters({ search, facets, update }: FiltersProps) {
-  const id = useId()
-  const collections = search.collection?.split(',') ?? []
-  const networks = search.network?.split(',') ?? []
-  return (
-    <div className="grid gap-8">
-      <fieldset>
-        <legend className="mb-3 text-lg font-bold">Coleções</legend>
-        {facets
-          ? facets.collections.map((collection) => (
-              <FilterRow
-                key={collection.id}
-                label={collection.name}
-                count={collection.count}
-                checked={collections.includes(collection.id)}
-                onToggle={() => update({ collection: toggleInList(search.collection, collection.id) })}
-              />
-            ))
-          : Array.from({ length: 9 }, (_, index) => <Skeleton key={index} className="mb-2 h-8 w-full" />)}
-      </fieldset>
-
-      <PriceFilter search={search} facets={facets} update={update} />
-
-      <fieldset>
-        <legend className="mb-3 text-lg font-bold">Rede</legend>
-        {facets
-          ? facets.networks.map((network) => (
-              <FilterRow
-                key={network.id}
-                label={LISTING_NETWORK_LABEL[network.id]}
-                count={network.count}
-                checked={networks.includes(network.id)}
-                onToggle={() => update({ network: toggleInList(search.network, network.id) })}
-              />
-            ))
-          : Array.from({ length: 3 }, (_, index) => <Skeleton key={index} className="mb-2 h-8 w-full" />)}
-      </fieldset>
-
-      <div className="flex items-center gap-2 px-3">
-        <Checkbox id={`${id}-available`} checked={Boolean(search.available)} onCheckedChange={(checked) => update({ available: checked === true ? true : undefined })} />
-        <Label htmlFor={`${id}-available`} className="text-[15px] font-normal text-muted-foreground">
-          Somente disponíveis
-        </Label>
-      </div>
-    </div>
-  )
-}
+// Slider, Select e Sheet ficam fora do caminho crítico (ver CatalogControls).
+const Filters = lazy(() => import('./CatalogControls').then((module) => ({ default: module.Filters })))
+const FiltersSheet = lazy(() => import('./CatalogControls').then((module) => ({ default: module.FiltersSheet })))
+const SortSelect = lazy(() => import('./CatalogControls').then((module) => ({ default: module.SortSelect })))
 
 function SearchBox({ value, onCommit }: { value: string; onCommit: (value: string) => void }) {
   const [draft, setDraft] = useState(value)
@@ -176,9 +54,12 @@ function Pagination({ page, totalPages, onPage }: { page: number; totalPages: nu
   const item = 'grid size-[35px] place-items-center rounded-[5px] border text-lg transition-colors disabled:opacity-40'
   return (
     <nav aria-label="Paginação" className="mt-12 flex items-center justify-center gap-2 md:justify-end">
-      <button type="button" className={cn(item, 'border-border hover:border-primary')} aria-label="Página anterior" disabled={page <= 1} onClick={() => onPage(page - 1)}>
-        <ChevronLeft aria-hidden="true" className="size-4" />
-      </button>
+      {/* Como no layout, a seta "anterior" só aparece depois da primeira página. */}
+      {page > 1 ? (
+        <button type="button" className={cn(item, 'border-border hover:border-primary')} aria-label="Página anterior" onClick={() => onPage(page - 1)}>
+          <ChevronLeft aria-hidden="true" className="size-4" />
+        </button>
+      ) : null}
       {Array.from({ length: totalPages }, (_, index) => index + 1).map((number) => (
         <button
           key={number}
@@ -204,7 +85,7 @@ function SpotlightCard() {
   const nft = featured.data?.items.find((item) => item.compareAtPriceEth) ?? featured.data?.items[1]
   if (featured.isError) return null
   return (
-    <aside aria-labelledby="spotlight-title" className="mt-6 hidden bg-gradient-to-b from-card to-secondary lg:block">
+    <aside aria-labelledby="spotlight-title" className="mt-6 bg-gradient-to-b from-card to-secondary">
       <div className="px-5 pt-7 pb-3">
         <h2 id="spotlight-title" className="text-2xl font-bold text-highlight uppercase">
           NFT em destaque
@@ -228,7 +109,14 @@ function Catalog() {
   const query = searchToQuery(search)
   const list = useNftList(query)
   const [filtersOpen, setFiltersOpen] = useState(false)
+  // O drawer de filtros só é baixado na primeira vez que é aberto.
+  const [filtersRequested, setFiltersRequested] = useState(false)
+  const isDesktop = useMediaQuery('(min-width: 1024px)')
   const topRef = useRef<HTMLDivElement>(null)
+  const isMobile = useIsMobile()
+  // Frame mobile: busca + botão de filtros no topo da tela, acima do hero.
+  const [searchSlot, setSearchSlot] = useState<HTMLElement | null>(null)
+  useEffect(() => setSearchSlot(isMobile ? document.getElementById('mobile-search-slot') : null), [isMobile])
 
   // Qualquer mudança de filtro reinicia a paginação.
   const update = (patch: Partial<HomeSearch>, options?: { replace?: boolean }) =>
@@ -241,7 +129,26 @@ function Catalog() {
 
   const data = list.data
   const stale = list.isPlaceholderData
-  const filterProps: FiltersProps = { search, facets: data?.facets, update }
+  const filterProps = { search, facets: data?.facets, update }
+  const setSort = (value: NftSort) => update({ sort: value === 'recent' ? undefined : value })
+  const mobileSearchRow = (
+    <div className="flex items-center gap-3">
+      <SearchBox value={search.q ?? ''} onCommit={(q) => update({ q: q || undefined }, { replace: true })} />
+      <Button
+        size="icon"
+        className="size-10 rounded-xl"
+        id="filters-trigger"
+        aria-label="Filtros"
+        aria-haspopup="dialog"
+        onClick={() => {
+          setFiltersRequested(true)
+          setFiltersOpen(true)
+        }}
+      >
+        <SlidersHorizontal aria-hidden="true" />
+      </Button>
+    </div>
+  )
 
   return (
     <section id="catalogo" aria-labelledby="catalog-title" className="scroll-mt-24">
@@ -249,46 +156,34 @@ function Catalog() {
         Catálogo
       </h2>
       <div className="grid gap-x-12 lg:grid-cols-[310px_1fr]">
-        <div className="hidden lg:block">
-          <aside aria-label="Filtros" className="bg-card px-5 py-6">
-            <Filters {...filterProps} />
-          </aside>
-          <SpotlightCard />
-        </div>
+        {isDesktop ? (
+          <div>
+            <aside aria-label="Filtros" className="min-h-[640px] bg-card px-5 py-6">
+              <Suspense fallback={<Skeleton className="h-[590px] w-full" />}>
+                <Filters {...filterProps} />
+              </Suspense>
+            </aside>
+            <SpotlightCard />
+          </div>
+        ) : null}
 
         <div ref={topRef} className="min-w-0 scroll-mt-24">
-          <div className="flex items-center gap-3 lg:hidden">
-            <SearchBox value={search.q ?? ''} onCommit={(q) => update({ q: q || undefined }, { replace: true })} />
-            <Sheet open={filtersOpen} onOpenChange={setFiltersOpen}>
-              <SheetTrigger asChild>
-                <Button size="icon" className="size-10 rounded-xl" aria-label="Filtros">
-                  <SlidersHorizontal aria-hidden="true" />
-                </Button>
-              </SheetTrigger>
-              <SheetContent side="left" className="w-80 overflow-y-auto">
-                <SheetHeader>
-                  <SheetTitle>Filtros</SheetTitle>
-                  <SheetDescription>Combine coleções, preço e rede.</SheetDescription>
-                </SheetHeader>
-                <div className="px-4 pb-6">
-                  <Filters {...filterProps} />
-                  <Button className="mt-6 w-full" onClick={() => setFiltersOpen(false)}>
-                    Ver resultados
-                  </Button>
-                </div>
-              </SheetContent>
-            </Sheet>
-          </div>
+          {isDesktop ? null : searchSlot ? createPortal(mobileSearchRow, searchSlot) : isMobile ? null : mobileSearchRow}
+          {filtersRequested ? (
+            <Suspense fallback={null}>
+              <FiltersSheet {...filterProps} open={filtersOpen} onOpenChange={setFiltersOpen} />
+            </Suspense>
+          ) : null}
 
-          <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-3 lg:mt-0">
-            <div role="group" aria-label="Seções do catálogo" className="flex flex-wrap gap-x-5 gap-y-2">
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
+            <div role="group" aria-label="Seções do catálogo" className="flex gap-x-3 whitespace-nowrap max-md:w-full max-md:justify-between sm:gap-x-5">
               {catalogTabSchema.options.map((tab) => (
                 <button
                   key={tab}
                   type="button"
                   aria-pressed={query.tab === tab}
                   onClick={() => update({ tab: tab === 'all' ? undefined : tab })}
-                  className={cn('pb-1 text-[15px] tracking-wide transition-colors hover:text-highlight', query.tab === tab ? 'border-b-2 border-primary text-highlight' : 'font-bold')}
+                  className={cn('pb-1 text-sm transition-colors hover:text-highlight md:text-[15px] md:tracking-wide', query.tab === tab ? 'border-b-2 border-primary font-bold text-highlight' : 'md:font-bold')}
                 >
                   {CATALOG_TAB_LABEL[tab]}
                 </button>
@@ -296,22 +191,29 @@ function Catalog() {
             </div>
             <div className="ml-auto flex items-center gap-1 text-[15px] tracking-wide">
               <span aria-hidden="true">Ordenar por:</span>
-              <Select value={query.sort} onValueChange={(value) => update({ sort: value === 'recent' ? undefined : (value as NftSort) })}>
-                <SelectTrigger className="h-8 gap-1 border-0 bg-transparent px-1 text-[15px] shadow-none dark:bg-transparent" aria-label="Ordenar por">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
+              {isMobile ? (
+                // Seletor nativo no mobile: abre o seletor do sistema e dispensa o Select em JS.
+                <select
+                  aria-label="Ordenar por"
+                  value={query.sort}
+                  onChange={(event) => setSort(event.target.value as NftSort)}
+                  className="h-8 max-w-44 rounded bg-background text-[15px] text-foreground"
+                >
                   {sortSchema.options.map((option) => (
-                    <SelectItem key={option} value={option}>
+                    <option key={option} value={option}>
                       {SORT_LABEL[option]}
-                    </SelectItem>
+                    </option>
                   ))}
-                </SelectContent>
-              </Select>
+                </select>
+              ) : (
+                <Suspense fallback={<span className="px-1">{SORT_LABEL[query.sort]}</span>}>
+                  <SortSelect value={query.sort} onChange={setSort} />
+                </Suspense>
+              )}
             </div>
           </div>
 
-          <div className="mt-4 hidden flex-wrap items-center gap-3 lg:flex">
+          <div className={cn('mt-4 flex-wrap items-center gap-3', isDesktop ? 'flex' : 'hidden')}>
             <SearchBox value={search.q ?? ''} onCommit={(q) => update({ q: q || undefined }, { replace: true })} />
           </div>
           <div className="mt-3 flex min-h-6 flex-wrap items-center gap-3">
@@ -349,7 +251,7 @@ function Catalog() {
               />
             ) : data ? (
               <>
-                <ul className={cn('grid grid-cols-2 gap-x-4 gap-y-10 transition-opacity sm:gap-x-8 md:grid-cols-3', stale && 'opacity-60')} aria-busy={stale} data-testid="catalog-grid">
+                <ul className={cn('grid grid-cols-2 gap-x-4 gap-y-8 transition-opacity max-md:[&>li:nth-child(even)]:translate-y-8 max-md:pb-8 sm:gap-x-8 md:grid-cols-3 md:gap-y-10', stale && 'opacity-60')} aria-busy={stale} data-testid="catalog-grid">
                   {data.items.map((nft, index) => (
                     <li key={nft.id}>
                       <NftCard nft={nft} priority={index < 3} />

@@ -25,7 +25,7 @@ export function FavoriteButton({ nftId, name, className, withLabel = false }: { 
     <Button
       type="button"
       variant={withLabel ? 'outline' : 'secondary'}
-      size={withLabel ? 'default' : 'icon-sm'}
+      size={withLabel ? 'default' : 'icon'}
       aria-pressed={active}
       aria-label={active ? `Remover ${name} dos favoritos` : `Adicionar ${name} aos favoritos`}
       onClick={onClick}

@@ -1,4 +1,4 @@
-import { expect, expectRealtimeConnected, isMobile, login, test, USERS } from '../support/app'
+import { addToCart, expect, expectRealtimeConnected, goToReview, isMobile, login, test, USERS } from '../support/app'
 
 test.describe('Acessibilidade', () => {
   test('link de pular para o conteúdo e navegação por teclado', async ({ page }) => {
@@ -47,16 +47,20 @@ test.describe('Acessibilidade', () => {
   })
 
   test('diálogo prende o foco, fecha com Esc e devolve o foco ao acionador', async ({ page }) => {
-    await login(page, USERS.ana, '/account/wallets')
-    const trigger = page.getByRole('button', { name: 'Editar carteira principal' })
+    // Diálogo do explorador simulado na confirmação do pedido (desktop e mobile).
+    await login(page, USERS.ana)
+    await addToCart(page, 'ape-02')
+    await goToReview(page)
+    await page.getByRole('button', { name: 'Confirmar compra' }).click()
+    const trigger = page.getByRole('button', { name: 'Ver no Etherscan' })
     await trigger.focus()
     await page.keyboard.press('Enter')
-    const dialog = page.getByRole('dialog', { name: 'Editar carteira principal' })
+    const dialog = page.getByRole('dialog', { name: 'Etherscan (simulado)' })
     await expect(dialog).toBeVisible()
     await expect(dialog.locator(':focus')).toHaveCount(1)
 
     // O foco circula apenas dentro do diálogo.
-    for (let index = 0; index < 12; index++) {
+    for (let index = 0; index < 8; index++) {
       await page.keyboard.press('Tab')
       await expect(dialog.locator(':focus')).toHaveCount(1)
     }
@@ -105,7 +109,9 @@ test.describe('Acessibilidade', () => {
     const missingAlt = await page.locator('img:not([alt])').count()
     expect(missingAlt).toBe(0)
     await expect(page.getByRole('img', { name: 'Arte do NFT Neon Vessel #003' }).first()).toBeVisible()
-    await expect(page.getByRole('banner')).toBeVisible()
+    // Desktop tem cabeçalho global; no mobile a navegação é a barra de atalhos.
+    if (isMobile(page)) await expect(page.getByRole('navigation', { name: 'Atalhos' })).toBeVisible()
+    else await expect(page.getByRole('banner')).toBeVisible()
     await expect(page.getByRole('main')).toBeVisible()
     await expect(page.getByRole('contentinfo')).toBeVisible()
     await expect(page.locator('html')).toHaveAttribute('lang', 'pt-BR')

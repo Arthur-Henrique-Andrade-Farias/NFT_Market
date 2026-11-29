@@ -39,7 +39,7 @@ test.describe('Detalhe do NFT', () => {
   test('NFT esgotado não pode ser comprado', async ({ page }) => {
     await page.goto('/nft/ape-07')
     await expect(page.getByText('Este NFT está esgotado no momento.')).toBeVisible()
-    await expect(page.getByRole('button', { name: 'Comprar', exact: true })).toBeDisabled()
+    await expect(page.getByRole('button', { name: /^Comprar( NFT)?$/ })).toBeDisabled()
     await expect(page.getByRole('button', { name: 'Adicionar ao carrinho' })).toBeDisabled()
   })
 

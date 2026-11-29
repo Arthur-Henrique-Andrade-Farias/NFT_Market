@@ -1,11 +1,13 @@
 import { Link, useParams } from '@tanstack/react-router'
 import { CircleX, Copy, Loader, X } from 'lucide-react'
 import { toast } from '@/lib/notify'
+import { MobileTopBar } from '@/components/layout/MobileTopBar'
 import { NftCard, NftCardSkeleton } from '@/components/NftCard'
 import { PricingSummary, PricingSummarySkeleton } from '@/components/PricingSummary'
 import { EmptyState, ErrorState, RefreshingBadge } from '@/components/states'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
 import { Skeleton } from '@/components/ui/skeleton'
 import { NETWORKS, WALLET_PROVIDER_LABEL, type Order, type OrderStatus } from '@/contracts'
 import { useFavorites } from '@/features/catalog'
@@ -154,8 +156,7 @@ export function OrderPage() {
           <dd className="text-muted-foreground">
             {data.txHash ? (
               <>
-                <span title={data.txHash}>{shortHash(data.txHash)}</span>
-                <span className="sr-only" data-testid="tx-hash">{data.txHash}</span>
+                <span title={data.txHash} data-testid="tx-hash-short">{shortHash(data.txHash)}</span>
               </>
             ) : (
               '—'
@@ -189,11 +190,53 @@ export function OrderPage() {
             <p className="text-center text-sm leading-6 tracking-wide text-muted-foreground">
               Transação confirmada na {networkLabel}. A propriedade foi transferida para sua carteira conectada e registrada na rede.
             </p>
-            {/* O explorador é simulado: o botão copia o hash em vez de abrir um site externo. */}
-            <Button className="h-12 px-4 text-base" onClick={copyHash}>
-              <Copy aria-hidden="true" /> Copiar hash da transação
-            </Button>
-            <p className="text-center text-xs break-all text-subtle">Explorador simulado (não navegável): {data.explorerUrl}</p>
+            {/* O explorador é simulado: o botão abre a transação aqui mesmo, sem sair do site. */}
+            <Dialog>
+              <DialogTrigger asChild>
+                <Button className="h-12 px-4 text-base">Ver no Etherscan</Button>
+              </DialogTrigger>
+              <DialogContent className="rounded-none border-0 border-b-[10px] border-primary bg-card sm:max-w-lg">
+                <DialogHeader>
+                  <DialogTitle>Etherscan (simulado)</DialogTitle>
+                  <DialogDescription>Transação de demonstração: não existe em uma rede real.</DialogDescription>
+                </DialogHeader>
+                <dl className="grid gap-3 text-sm" data-testid="explorer">
+                  <div>
+                    <dt className="text-subtle">Hash da transação</dt>
+                    <dd className="break-all" data-testid="tx-hash">{data.txHash}</dd>
+                  </div>
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <dt className="text-subtle">Status</dt>
+                      <dd className="text-success">✓ Sucesso</dd>
+                    </div>
+                    <div>
+                      <dt className="text-subtle">Rede</dt>
+                      <dd>{networkLabel}</dd>
+                    </div>
+                    <div>
+                      <dt className="text-subtle">Valor</dt>
+                      <dd className="tabular-nums">{formatEth(data.summary.totalEth)}</dd>
+                    </div>
+                    <div>
+                      <dt className="text-subtle">Taxa de rede</dt>
+                      <dd className="tabular-nums">{formatEth(data.summary.networkFeeEth)}</dd>
+                    </div>
+                  </div>
+                  <div>
+                    <dt className="text-subtle">Para (carteira do colecionador)</dt>
+                    <dd className="break-all">{data.wallet.address}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-subtle">Endereço no explorador</dt>
+                    <dd className="break-all text-muted-foreground">{data.explorerUrl}</dd>
+                  </div>
+                </dl>
+                <Button variant="outline" className="justify-self-start border-primary" onClick={copyHash}>
+                  <Copy aria-hidden="true" /> Copiar hash
+                </Button>
+              </DialogContent>
+            </Dialog>
           </>
         ) : null}
         <div className="flex flex-wrap justify-center gap-3">
@@ -220,8 +263,9 @@ export function OrdersPage() {
   const orders = useOrders()
   return (
     <>
+      <MobileTopBar title="Pedidos" />
       <div className="mb-6 flex items-center gap-3">
-        <h1 className="text-2xl">Meus pedidos</h1>
+        <h1 className="text-2xl max-md:sr-only">Meus pedidos</h1>
         <RefreshingBadge active={orders.isFetching && !orders.isPending} />
       </div>
       {orders.isPending ? (
@@ -272,7 +316,8 @@ export function FavoritesPage() {
   const favorites = useFavorites()
   return (
     <>
-      <h1 className="mb-6 text-2xl">Lista de interesse</h1>
+      <MobileTopBar title="Favoritos" />
+      <h1 className="mb-6 text-2xl max-md:sr-only">Lista de interesse</h1>
       {favorites.isPending ? (
         <div className="grid grid-cols-2 gap-4 sm:gap-6 md:grid-cols-4" aria-busy="true" aria-label="Carregando favoritos">
           {Array.from({ length: 4 }, (_, index) => (

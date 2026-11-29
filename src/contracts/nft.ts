@@ -83,6 +83,7 @@ export const nftDetailSchema = nftSummarySchema.extend({
   royaltyPercent: z.number().int(),
   contractAddress: z.string(),
   rating: z.object({ average: z.number(), count: z.number().int() }),
+  reviews: z.array(z.object({ id: z.string(), author: z.string(), rating: z.number().int(), date: z.string(), text: z.string() })),
   gallery: z.array(z.object({ image: nftImageSchema, alt: z.string() })),
   attributes: z.array(z.string()),
   editions: z.array(editionSchema),

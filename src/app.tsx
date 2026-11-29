@@ -5,15 +5,9 @@ import { RouterProvider } from '@tanstack/react-router'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { bootstrapSession, installSessionExpiryHandler } from '@/auth/session'
-import { getAuth } from '@/auth/session-store'
 import { queryClient } from '@/lib/query-client'
 import { RealtimeProvider } from '@/realtime/RealtimeProvider'
 import { isOnPrivateRoute, router } from '@/router'
-
-/** Com token guardado, a sessão precisa ser validada na API antes do primeiro render. */
-export function needsSessionBeforeRender(): boolean {
-  return getAuth().token !== null
-}
 
 export async function startApp() {
   await bootstrapSession()

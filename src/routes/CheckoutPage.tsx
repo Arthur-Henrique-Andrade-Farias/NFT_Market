@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { useAuth } from '@/auth/session-store'
 import { Breadcrumb } from '@/components/Breadcrumb'
+import { MobileTopBar } from '@/components/layout/MobileTopBar'
 import { Field, inputClass, TextField } from '@/components/FormField'
 import { PricingSummary, PricingSummarySkeleton } from '@/components/PricingSummary'
 import { EmptyState, ErrorState, Notice, RefreshingBadge } from '@/components/states'
@@ -32,6 +33,7 @@ import { clearDraft, readDraft, useCreateOrder, useQuote, writeDraft } from '@/f
 import { announce } from '@/lib/announcer'
 import { errorMessage, toApiError } from '@/lib/api-error'
 import { formatEth } from '@/lib/eth'
+import { pillOnMobile } from '@/lib/styles'
 import { useTitle } from '@/lib/use-title'
 import { cn } from '@/lib/utils'
 
@@ -73,7 +75,7 @@ export function CheckoutPage() {
   const [draft] = useState(() => readDraft(userId))
   const [walletId, setWalletId] = useState<string | null>(draft.walletId)
   const [network, setNetwork] = useState<NetworkId | null>(draft.network)
-  const [provider, setProvider] = useState<WalletProvider>(draft.provider ?? 'metamask')
+  const [chosenProvider, setProvider] = useState<WalletProvider | null>(draft.provider)
   const [step, setStep] = useState<'form' | 'review'>('form')
   /** Assinatura da cotação que o usuário viu e aceitou na revisão. */
   const [reviewedFingerprint, setReviewedFingerprint] = useState<string | null>(null)
@@ -104,6 +106,8 @@ export function CheckoutPage() {
   const walletList = wallets.data
   const selectedWallet = walletList?.find((wallet) => wallet.id === walletId) ?? walletList?.[0]
   const activeNetwork = network ?? selectedWallet?.network ?? null
+  // Aplicativo de carteira: o escolhido no pagamento ou o cadastrado na carteira.
+  const provider: WalletProvider = chosenProvider ?? selectedWallet?.provider ?? 'metamask'
   const connected = selectedWallet?.connection.status === 'connected' && selectedWallet.connection.network === activeNetwork
 
   const hasItems = (cart.data?.items.length ?? 0) > 0
@@ -120,7 +124,8 @@ export function CheckoutPage() {
     setWalletId(id)
     const wallet = walletList?.find((candidate) => candidate.id === id)
     setNetwork(wallet?.network ?? null)
-    writeDraft(userId, { walletId: id, network: wallet?.network ?? null })
+    setProvider(null)
+    writeDraft(userId, { walletId: id, network: wallet?.network ?? null, provider: null })
     connect.reset()
   }
   const chooseNetwork = (value: NetworkId) => {
@@ -216,16 +221,19 @@ export function CheckoutPage() {
 
   return (
     <>
-      <Breadcrumb current="Pagamento" />
+      <MobileTopBar title="Pagamento com carteira" />
+      <div className="max-md:hidden">
+        <Breadcrumb current="Pagamento" />
+      </div>
       <div className="flex items-center gap-3">
         <h1 className="sr-only">Pagamento</h1>
         <RefreshingBadge active={quote.isFetching && Boolean(quoteData)} />
       </div>
-      <form onSubmit={goToReview} noValidate className="grid gap-x-8 gap-y-10 lg:grid-cols-[1fr_405px]">
-        <div className="grid content-start gap-8">
+      <form onSubmit={goToReview} noValidate className="grid gap-x-8 gap-y-8 md:gap-y-10 lg:grid-cols-[1fr_405px]">
+        <div className="grid content-start gap-8 max-md:contents">
           {step === 'form' ? (
             <>
-              <section aria-labelledby="collector-title">
+              <section aria-labelledby="collector-title" className="max-md:order-4">
                 <h2 id="collector-title" className="text-base">
                   Perfil do colecionador
                 </h2>
@@ -240,19 +248,24 @@ export function CheckoutPage() {
                 </div>
               </section>
 
-              <section aria-labelledby="wallet-title">
-                <h2 id="wallet-title" className="text-base">
-                  Carteira conectada
-                </h2>
+              <section aria-labelledby="wallet-title" className="max-md:order-1">
+                <div className="flex items-center justify-between gap-4">
+                  <h2 id="wallet-title" className="text-base">
+                    Carteira conectada
+                  </h2>
+                  <Link to="/account/wallets" className="text-sm font-bold text-highlight underline-offset-4 hover:underline md:hidden">
+                    Trocar carteira
+                  </Link>
+                </div>
                 {walletList && walletList.length > 0 && selectedWallet ? (
                   <div className="mt-4 grid gap-5">
                     <RadioGroup value={selectedWallet.id} onValueChange={chooseWallet} aria-label="Carteira" className="grid gap-3 sm:grid-cols-2">
                       {walletList.map((wallet) => (
-                        <div key={wallet.id} className={cn('flex items-center gap-4 rounded-md bg-card px-4 py-3', wallet.id === selectedWallet.id && 'outline outline-1 outline-primary/60')}>
+                        <div key={wallet.id} className={cn('flex items-center gap-4 rounded-md bg-card px-4 py-3 max-md:rounded-2xl max-md:py-4', wallet.id === selectedWallet.id && 'outline outline-1 outline-primary/60')}>
                           <RadioGroupItem id={`wallet-${wallet.id}`} value={wallet.id} />
                           <Label htmlFor={`wallet-${wallet.id}`} className="grid flex-1 gap-1 font-normal">
                             <span className="text-base font-bold">{wallet.label}</span>
-                            <span className="text-sm break-all text-muted-foreground">{shortAddress(wallet.address)}</span>
+                            <span className="text-sm break-all text-muted-foreground">{wallet.ens ? `${wallet.ens}.eth` : shortAddress(wallet.address)}</span>
                             <span className="text-sm text-muted-foreground">Rede {wallet.slot === 'primary' ? 'principal ' : ''}{NETWORKS[wallet.network].label}</span>
                           </Label>
                         </div>
@@ -321,7 +334,7 @@ export function CheckoutPage() {
               </section>
             </>
           ) : (
-            <section aria-labelledby="review-title" className="grid content-start gap-5">
+            <section aria-labelledby="review-title" className="grid content-start gap-5 max-md:order-1">
               <h2 id="review-title" ref={reviewRef} tabIndex={-1} className="text-base outline-none">
                 Revisão do pedido
               </h2>
@@ -373,7 +386,8 @@ export function CheckoutPage() {
           )}
         </div>
 
-        <aside aria-labelledby="order-summary-title" className="grid content-start gap-4 self-start">
+        <aside aria-labelledby="order-summary-title" className="grid content-start gap-4 self-start max-md:contents">
+          <div className="grid gap-4 max-md:order-3">
           <h2 id="order-summary-title" className="text-base">
             Seus NFTs
           </h2>
@@ -412,13 +426,25 @@ export function CheckoutPage() {
             <p className="text-sm text-muted-foreground">Selecione uma carteira e uma rede para ver a cotação.</p>
           )}
 
-          <fieldset disabled={step === 'review'} className="mt-2">
-            <legend className="mb-4 w-full text-center text-base font-bold">Carteira e rede</legend>
+          </div>
+
+          <fieldset disabled={step === 'review'} className="mt-2 max-md:order-2 max-md:mt-0">
+            <legend className="mb-4 w-full text-center text-base font-bold max-md:text-left">Carteira e rede</legend>
             <RadioGroup value={provider} onValueChange={(value) => chooseProvider(value as WalletProvider)} aria-label="Aplicativo de carteira" className="grid gap-4">
               {walletProviderSchema.options.map((option) => (
-                <div key={option} className={cn('flex h-[45px] items-center gap-3 rounded-[3px] border px-3', option === provider ? 'border-foreground/80' : 'border-border')}>
+                <div
+                  key={option}
+                  className={cn(
+                    'flex h-[45px] items-center gap-3 rounded-[3px] border px-3 max-md:h-16 max-md:flex-row-reverse max-md:rounded-2xl max-md:border-transparent max-md:bg-card max-md:px-4',
+                    option === provider ? 'border-foreground/80' : 'border-border',
+                  )}
+                >
                   <RadioGroupItem id={`provider-${option}`} value={option} />
-                  <Label htmlFor={`provider-${option}`} className="flex-1 text-[15px] font-normal">
+                  <Label htmlFor={`provider-${option}`} className="flex-1 text-[15px] font-normal max-md:gap-3 max-md:text-sm">
+                    {/* Inicial do aplicativo, como no frame mobile. */}
+                    <span aria-hidden="true" className="hidden size-10 place-items-center rounded-full bg-secondary text-sm font-bold text-highlight max-md:grid">
+                      {WALLET_PROVIDER_LABEL[option][0]}
+                    </span>
                     {WALLET_PROVIDER_LABEL[option]}
                   </Label>
                 </div>
@@ -428,21 +454,21 @@ export function CheckoutPage() {
 
           {step === 'form' ? (
             <>
-              {blocker ? <Notice tone="error">{blocker}</Notice> : null}
-              <Button type="submit" className="mt-2 h-[45px] text-[15px]">
+              {blocker ? <Notice tone="error" className="max-md:order-5">{blocker}</Notice> : null}
+              <Button type="submit" className={cn('mt-2 h-[45px] text-[15px] max-md:order-5', pillOnMobile)}>
                 Revisar pedido
               </Button>
             </>
           ) : hasIssues ? (
-            <Button asChild className="mt-2 h-[45px] text-[15px]">
+            <Button asChild className={cn('mt-2 h-[45px] text-[15px] max-md:order-5', pillOnMobile)}>
               <Link to="/cart">Ajustar carrinho</Link>
             </Button>
           ) : quoteChanged ? (
-            <Button type="button" className="mt-2 h-[45px] text-[15px]" onClick={acceptNewQuote} disabled={quote.isFetching}>
+            <Button type="button" className={cn('mt-2 h-[45px] text-[15px] max-md:order-5', pillOnMobile)} onClick={acceptNewQuote} disabled={quote.isFetching}>
               Aceitar novos valores
             </Button>
           ) : (
-            <Button type="button" className="mt-2 h-[45px] text-[15px]" onClick={confirm} disabled={locked || !connected || quote.isFetching || !quoteData} aria-busy={locked}>
+            <Button type="button" className={cn('mt-2 h-[45px] text-[15px] max-md:order-5', pillOnMobile)} onClick={confirm} disabled={locked || !connected || quote.isFetching || !quoteData} aria-busy={locked}>
               {locked ? 'Confirmando…' : orderError && !staleError ? 'Tentar novamente' : 'Confirmar compra'}
             </Button>
           )}

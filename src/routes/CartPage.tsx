@@ -5,6 +5,7 @@ import { useId } from 'react'
 import { useForm } from 'react-hook-form'
 import { z } from 'zod'
 import { Breadcrumb } from '@/components/Breadcrumb'
+import { MobileTopBar } from '@/components/layout/MobileTopBar'
 import { NftRow } from '@/components/NftRow'
 import { PricingSummary, PricingSummarySkeleton } from '@/components/PricingSummary'
 import { QuantityStepper } from '@/components/QuantityStepper'
@@ -16,54 +17,91 @@ import { useApplyCoupon, useCart, useRemoveCartItem, useRemoveCoupon, useUpdateC
 import { useNftList } from '@/features/catalog'
 import { toApiError } from '@/lib/api-error'
 import { formatEth } from '@/lib/eth'
+import { useIsMobile } from '@/lib/use-is-mobile'
 import { useTitle } from '@/lib/use-title'
+import { pillOnMobile } from '@/lib/styles'
+import { cn } from '@/lib/utils'
 import { searchToQuery } from './home-search'
 
-const COLUMNS = 'sm:grid-cols-[70px_minmax(0,1.6fr)_minmax(0,1fr)_auto_minmax(0,1fr)_auto]'
+const COLUMNS = 'grid-cols-[70px_minmax(0,1.6fr)_minmax(0,1fr)_auto_minmax(0,1fr)_auto]'
 
 function CartRow({ item }: { item: CartItem }) {
   const update = useUpdateCartItem()
   const remove = useRemoveCartItem()
+  const isMobile = useIsMobile()
   const busy = update.isPending || remove.isPending
+  const issue = !item.available ? (
+    <p className="mt-1 text-sm font-medium text-destructive">⚠ Indisponível — remova para continuar</p>
+  ) : item.quantity > item.maxQuantity ? (
+    <p className="mt-1 text-sm font-medium text-warning">⚠ Restam {item.maxQuantity} — reduza a quantidade</p>
+  ) : null
+  const title = (
+    <h2 className="truncate text-[15px] font-bold md:text-base">
+      <Link to="/nft/$nftId" params={{ nftId: item.nftId }} search={{ edition: item.editionId }} className="underline-offset-4 hover:underline">
+        {item.name}
+      </Link>
+    </h2>
+  )
+  const stepper = (
+    <QuantityStepper
+      size="sm"
+      value={item.quantity}
+      max={Math.max(item.maxQuantity, 1)}
+      label={`Quantidade de ${item.name}`}
+      disabled={busy || !item.available}
+      onChange={(quantity) => update.mutate({ itemId: item.id, quantity })}
+    />
+  )
+  const removeButton = (
+    <Button variant="ghost" size="icon" className="text-highlight" aria-label={`Remover ${item.name} do carrinho`} disabled={busy} onClick={() => remove.mutate({ itemId: item.id, name: item.name })}>
+      <Trash2 aria-hidden="true" />
+    </Button>
+  )
+
+  if (isMobile) {
+    // Frame mobile: cartão com a arte à esquerda, edição, total da linha e quantidade à direita.
+    return (
+      <li className="grid grid-cols-[100px_minmax(0,1fr)_auto] items-center gap-3 overflow-hidden rounded-2xl bg-card pr-3" data-testid="cart-item" data-item-id={item.id}>
+        <img src={item.image.small} alt={`Arte do NFT ${item.name}`} width={480} height={480} className="aspect-square w-full rounded-2xl object-cover" />
+        <div className="min-w-0 py-2">
+          {title}
+          <p className="text-sm text-muted-foreground">Edição: {item.editionName}</p>
+          <p className="sr-only">
+            Preço unitário: <span data-testid="cart-unit-price">{formatEth(item.unitPriceEth)}</span>
+          </p>
+          <p className="mt-1 text-lg font-bold text-highlight tabular-nums" data-testid="cart-line-total">
+            {formatEth(item.lineTotalEth)}
+          </p>
+          {issue}
+        </div>
+        <div className="grid justify-items-end gap-1">
+          {stepper}
+          {removeButton}
+        </div>
+      </li>
+    )
+  }
+
   return (
-    <li className={`grid grid-cols-[70px_1fr] items-center gap-x-4 gap-y-3 bg-card pr-3 sm:pr-5 ${COLUMNS}`} data-testid="cart-item" data-item-id={item.id}>
+    <li className={`grid items-center gap-x-4 bg-card pr-5 ${COLUMNS}`} data-testid="cart-item" data-item-id={item.id}>
       <img src={item.image.small} alt={`Arte do NFT ${item.name}`} width={480} height={480} className="aspect-square w-full rounded-md object-cover" />
       <div className="min-w-0">
-        <h2 className="truncate text-base">
-          <Link to="/nft/$nftId" params={{ nftId: item.nftId }} search={{ edition: item.editionId }} className="underline-offset-4 hover:underline">
-            {item.name}
-          </Link>
-        </h2>
+        {title}
         <p className="text-sm text-subtle">
           ID do token: {item.tokenId} · Edição: {item.editionName}
         </p>
-        {!item.available ? (
-          <p className="mt-1 text-sm font-medium text-destructive">⚠ Indisponível — remova para continuar</p>
-        ) : item.quantity > item.maxQuantity ? (
-          <p className="mt-1 text-sm font-medium text-warning">⚠ Restam {item.maxQuantity} — reduza a quantidade</p>
-        ) : null}
+        {issue}
       </div>
-      <div className="col-span-2 flex items-center justify-between gap-3 pb-3 pl-3 sm:contents">
-        <p className="font-bold text-highlight tabular-nums">
-          <span className="sr-only">Preço unitário: </span>
-          <span data-testid="cart-unit-price">{formatEth(item.unitPriceEth)}</span>
-        </p>
-        <QuantityStepper
-          size="sm"
-          value={item.quantity}
-          max={Math.max(item.maxQuantity, 1)}
-          label={`Quantidade de ${item.name}`}
-          disabled={busy || !item.available}
-          onChange={(quantity) => update.mutate({ itemId: item.id, quantity })}
-        />
-        <p className="font-bold text-highlight tabular-nums">
-          <span className="sr-only">Total do item: </span>
-          <span data-testid="cart-line-total">{formatEth(item.lineTotalEth)}</span>
-        </p>
-        <Button variant="ghost" size="icon" className="text-highlight" aria-label={`Remover ${item.name} do carrinho`} disabled={busy} onClick={() => remove.mutate({ itemId: item.id, name: item.name })}>
-          <Trash2 aria-hidden="true" />
-        </Button>
-      </div>
+      <p className="font-bold text-highlight tabular-nums">
+        <span className="sr-only">Preço unitário: </span>
+        <span data-testid="cart-unit-price">{formatEth(item.unitPriceEth)}</span>
+      </p>
+      {stepper}
+      <p className="font-bold text-highlight tabular-nums">
+        <span className="sr-only">Total do item: </span>
+        <span data-testid="cart-line-total">{formatEth(item.lineTotalEth)}</span>
+      </p>
+      {removeButton}
     </li>
   )
 }
@@ -99,7 +137,7 @@ function CouponForm({ cart }: { cart: Cart }) {
 
   return (
     <form onSubmit={onSubmit} noValidate className="grid gap-2">
-      <label htmlFor={id} className="text-sm font-bold">
+      <label htmlFor={id} className="text-sm font-bold max-md:sr-only">
         Código promocional
       </label>
       <div className="flex">
@@ -109,10 +147,10 @@ function CouponForm({ cart }: { cart: Cart }) {
           autoComplete="off"
           aria-invalid={Boolean(error)}
           aria-describedby={error ? `${id}-error` : undefined}
-          className="h-10 min-w-0 flex-1 rounded-l-[3px] border border-r-0 border-primary/60 bg-background px-2 text-xs placeholder:text-subtle aria-invalid:border-destructive"
+          className="h-10 min-w-0 flex-1 rounded-l-[3px] border border-r-0 border-primary/60 bg-background px-2 text-xs placeholder:text-subtle aria-invalid:border-destructive max-md:h-12 max-md:rounded-l-full max-md:border-border max-md:bg-background/60 max-md:px-4 max-md:text-[13px]"
           {...form.register('code')}
         />
-        <Button type="submit" className="h-10 rounded-l-none px-5 text-base" disabled={apply.isPending}>
+        <Button type="submit" className="h-10 rounded-l-none px-5 text-base max-md:-ml-6 max-md:h-12 max-md:rounded-full max-md:bg-gradient-to-r max-md:from-primary max-md:to-[#b0713d]" disabled={apply.isPending}>
           {apply.isPending ? 'Aplicando…' : 'Aplicar'}
         </Button>
       </div>
@@ -145,7 +183,7 @@ function CartSkeleton() {
 }
 
 function AlsoViewed() {
-  const list = useNftList({ ...searchToQuery({}), tab: 'trending', pageSize: 5 })
+  const list = useNftList({ ...searchToQuery({}), tab: 'trending', pageSize: 15 })
   if (list.isError) return null
   return <NftRow title="Colecionadores também viram" titleId="also-viewed-title" items={list.data?.items ?? []} loading={list.isPending} />
 }
@@ -156,7 +194,10 @@ export function CartPage() {
 
   return (
     <>
-      <Breadcrumb current="Carrinho" />
+      <MobileTopBar title="Carrinho de NFTs" />
+      <div className="max-md:hidden">
+        <Breadcrumb current="Carrinho" />
+      </div>
       <div className="flex items-center gap-3">
         <h1 className="sr-only">Carrinho de NFTs</h1>
         <RefreshingBadge active={cart.isFetching && !cart.isPending} />
@@ -178,7 +219,7 @@ export function CartPage() {
       ) : (
         <div className="grid gap-x-20 gap-y-10 lg:grid-cols-[1fr_332px]">
           <div className="grid content-start gap-3">
-            <div aria-hidden="true" className={`hidden items-end gap-x-4 border-b border-primary/30 pr-5 pb-2 text-base font-bold sm:grid ${COLUMNS}`}>
+            <div aria-hidden="true" className={`hidden items-end gap-x-4 border-b border-primary/30 pr-5 pb-2 text-base font-bold md:grid ${COLUMNS}`}>
               <span className="col-span-2">NFTs</span>
               <span>Preço</span>
               <span>Edições</span>
@@ -200,8 +241,8 @@ export function CartPage() {
               ))}
             </ul>
           </div>
-          <aside aria-labelledby="summary-title" className="grid content-start gap-5 self-start">
-            <h2 id="summary-title" className="border-b border-primary/30 pb-2 text-lg">
+          <aside aria-labelledby="summary-title" className="grid content-start gap-5 self-start max-md:-mx-4 max-md:rounded-t-[28px] max-md:bg-card max-md:px-6 max-md:pt-6 max-md:pb-8">
+            <h2 id="summary-title" className="border-b border-primary/30 pb-2 text-lg max-md:sr-only">
               Resumo da carteira
             </h2>
             <CouponForm cart={cart.data} />
@@ -211,7 +252,7 @@ export function CartPage() {
                 Conectar e finalizar
               </Button>
             ) : (
-              <Button asChild className="h-10 text-[15px]">
+              <Button asChild className={cn('h-10 text-[15px]', pillOnMobile)}>
                 <Link to="/checkout">Conectar e finalizar</Link>
               </Button>
             )}
