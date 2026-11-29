@@ -21,7 +21,7 @@ export function Field({ label, error, hint, className, required, hideLabel, chil
   const id = useId()
   const describedBy = [hint ? `${id}-hint` : null, error ? `${id}-error` : null].filter(Boolean).join(' ') || undefined
   return (
-    <div className={cn('grid gap-2', className)}>
+    <div className={cn('grid grid-cols-[minmax(0,1fr)] gap-2', className)}>
       <Label htmlFor={id} className={cn('gap-1 text-base font-normal', hideLabel && 'sr-only')}>
         {label}
         {required ? (

@@ -1,7 +1,7 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { Link, Outlet, useNavigate } from '@tanstack/react-router'
+import { Link, Outlet, useNavigate, useRouterState } from '@tanstack/react-router'
 import { CircleAlert, Download, Heart, ImageIcon, LogOut, MapPin, ReceiptText, ShoppingCart, Tag, User as UserIcon } from 'lucide-react'
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Controller, useForm } from 'react-hook-form'
 import { signOut } from '@/auth/session'
 import { useAuth } from '@/auth/session-store'
@@ -52,6 +52,16 @@ const navRow = 'flex items-center gap-4 border-l-[6px] border-transparent px-3 p
 
 export function AccountLayout() {
   const navigate = useNavigate()
+  const pathname = useRouterState({ select: (state) => state.location.pathname })
+  const listRef = useRef<HTMLUListElement>(null)
+  // No mobile o menu é uma faixa que rola para o lado: mantenho a seção atual à vista.
+  // Rolo só a faixa (e não a página), para não tirar a pessoa do topo da tela.
+  useEffect(() => {
+    const list = listRef.current
+    const current = list?.querySelector<HTMLElement>('[aria-current="page"]')
+    if (!list || !current || list.scrollWidth <= list.clientWidth) return
+    list.scrollTo({ left: current.offsetLeft - (list.clientWidth - current.offsetWidth) / 2 })
+  }, [pathname])
   const handleLogout = async () => {
     await signOut()
     toast.success('Você saiu da sua conta.')
@@ -61,7 +71,7 @@ export function AccountLayout() {
     <div className="grid grid-cols-[minmax(0,1fr)] gap-7 md:grid-cols-[250px_minmax(0,1fr)] lg:grid-cols-[310px_minmax(0,1fr)]">
       <nav aria-label="Meu perfil" className="min-w-0 self-start bg-gradient-to-br from-card to-secondary pt-5">
         <p className="px-2.5 pb-1 text-lg font-bold">Meu perfil</p>
-        <ul className="flex overflow-x-auto md:block">
+        <ul ref={listRef} className="relative flex overflow-x-auto md:block">
           {ACCOUNT_NAV.map((item) => (
             <li key={item.to}>
               <Link to={item.to} activeOptions={{ exact: true }} className={cn(navRow, 'text-highlight hover:text-foreground data-[status=active]:border-primary data-[status=active]:font-bold')}>
@@ -185,7 +195,7 @@ function ProfileForm() {
   })
   return (
     <section aria-label="Dados do colecionador">
-      <div className="grid gap-x-7 gap-y-6 sm:grid-cols-2">
+      <div className="grid gap-x-7 gap-y-6 sm:grid-cols-[repeat(2,minmax(0,1fr))]">
         <form onSubmit={onSubmit} noValidate className="contents">
           {formError ? <Notice tone="error" className="sm:col-span-2">{formError}</Notice> : null}
           <TextField label="Nome de exibição" required autoComplete="name" error={errors.name?.message} {...form.register('name')} />

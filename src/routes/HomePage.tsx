@@ -89,7 +89,7 @@ function DesktopHero() {
             Explorar
           </Link>
         </Button>
-        <Dots current={current} onSelect={setCurrent} className="absolute right-4 -bottom-14 hidden lg:flex" />
+        <Dots current={current} onSelect={setCurrent} className="absolute right-4 -bottom-14 flex" />
       </div>
       <img
         src={`/nfts/${slide.art}-0-720.webp`}

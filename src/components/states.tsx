@@ -20,11 +20,12 @@ export function ErrorState({ error, onRetry, title = 'Não foi possível carrega
   )
 }
 
-export function EmptyState({ title, description, action, className }: { title: string; description?: string; action?: ReactNode; className?: string }) {
+/** `titleAs="h1"` quando o aviso é o conteúdo principal da página (ex.: página não encontrada). */
+export function EmptyState({ title, description, action, className, titleAs: Title = 'h2' }: { title: string; description?: string; action?: ReactNode; className?: string; titleAs?: 'h1' | 'h2' }) {
   return (
     <div className={cn('flex flex-col items-center gap-3 rounded-lg border border-dashed bg-card/60 p-10 text-center', className)}>
       <SearchX aria-hidden="true" className="size-8 text-muted-foreground" />
-      <h2 className="text-lg">{title}</h2>
+      <Title className="text-lg">{title}</Title>
       {description ? <p className="max-w-md text-sm text-muted-foreground">{description}</p> : null}
       {action}
     </div>

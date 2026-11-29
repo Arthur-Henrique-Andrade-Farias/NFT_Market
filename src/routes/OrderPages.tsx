@@ -353,6 +353,7 @@ export function NotFoundPage() {
   useTitle('Página não encontrada')
   return (
     <EmptyState
+      titleAs="h1"
       title="Página não encontrada"
       description="O endereço acessado não existe neste marketplace."
       action={

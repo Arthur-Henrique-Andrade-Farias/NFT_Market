@@ -67,7 +67,7 @@ export function Header() {
           KURIO
         </Link>
 
-        <nav aria-label="Principal" className="mx-auto flex h-full items-stretch gap-10">
+        <nav aria-label="Principal" className="mx-auto flex h-full items-stretch gap-5 lg:gap-10">
           {/*
             "Início" e "Mercado" são a mesma rota (topo e catálogo), então uso âncoras
             próprias: o componente Link marcaria as duas como página atual.

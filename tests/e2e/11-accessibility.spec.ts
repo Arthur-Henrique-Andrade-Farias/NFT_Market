@@ -132,4 +132,30 @@ test.describe('Acessibilidade', () => {
       }
     })
   }
+
+  for (const width of [768, 1024, 1440]) {
+    test(`sem overflow horizontal com sessão aberta em ${width}px`, async ({ page }) => {
+      test.skip(isMobile(page), 'Larguras são forçadas a partir do projeto desktop.')
+      await page.setViewportSize({ width, height: 900 })
+      // Com sessão, o cabeçalho ganha o nome da conta e o botão "Sair".
+      await login(page, USERS.ana)
+      for (const path of ['/', '/account/profile', '/account/wallets', '/orders', '/favorites', '/pagina-inexistente']) {
+        await page.goto(path)
+        await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+        await expectRealtimeConnected(page)
+        const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
+        expect(overflow, `overflow em ${path}`).toBeLessThanOrEqual(0)
+      }
+    })
+  }
+
+  test('pontos do destaque continuam clicáveis em 768px', async ({ page }) => {
+    test.skip(isMobile(page), 'Largura forçada a partir do projeto desktop.')
+    await page.setViewportSize({ width: 768, height: 900 })
+    await page.goto('/')
+    const image = page.getByTestId('hero-image')
+    const before = await image.getAttribute('src')
+    await page.getByRole('button', { name: 'Mostrar destaque 2 de 3' }).click()
+    await expect(image).not.toHaveAttribute('src', before ?? '')
+  })
 })
